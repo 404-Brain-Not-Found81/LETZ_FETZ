@@ -1,0 +1,68 @@
+PRÜFBERICHT – TERMIN-TOOL
+=========================
+
+Projektstatus: Anpassung der Termindauer implementiert und automatisiert geprüft.
+
+Projektprüfung
+-------------
+[OK] Vollständige Struktur des gelieferten Projekts untersucht (Python/Tkinter,
+     keine HTML-Komponente vorhanden).
+[OK] Datenerfassung, Validierung, TXT-Format, Einlesen, GUI-Bedienelemente,
+     Speichern, Ändern und Löschen für die Termindauer nachgezogen.
+
+Umsetzung der Termindauer
+------------------------
+[OK] Standarddauer ist für neue Termine 5 Minuten.
+[OK] Editierbare Auswahlliste mit Minuten-Vorgaben in der GUI.
+[OK] Manuelle Eingabe von ganzzahligen Minutenwerten (1 bis 10080).
+[OK] Ungültige Angaben (z. B. 0, Bruchzahlen oder Text) werden abgewiesen.
+[OK] Spalte "Dauer" in der Terminübersicht ergänzt.
+[OK] Termindauer wird in Termine.txt je Termin als separates Feld gespeichert.
+[OK] Termine.txt mit 1 Minute verwendet grammatisch korrekt "1 Minute".
+[OK] Bearbeiten eines bestehenden Termins übernimmt seine Termindauer ins Formular.
+[OK] Feld "Termindauer" wird beim Leeren/Anlegen des nächsten Termins auf 5 gesetzt.
+[OK] Speichern und Einlesen erhalten individuelle Dauerwerte ohne Verlust.
+[OK] Alte Termine.txt-Dateien ohne Termindauer bleiben lesbar (Standard 5 Minuten).
+[OK] Die Beschreibung wird beim Einlesen nicht als Metadaten durchsucht.
+
+Bestehende Funktionalität
+------------------------
+[OK] Windows-GUI auf Basis von tkinter/ttk.
+[OK] Unicode-/Emoji-Unterstützung; UTF-8-BOM für gespeicherte Termine.txt.
+[OK] Optionales Emoji mit Standardwert 📆 vor dem Termintitel.
+[OK] Datum manuell oder per Kalenderfenster.
+[OK] Uhrzeit manuell oder per Uhrzeitauswahl.
+[OK] Maximal fünf Erinnerungen je Termin; manuell oder per Auswahldialog.
+[OK] Ohne Erinnerung wird beim Schreiben automatisch 30 Minuten vorher gesetzt.
+[OK] Mehrzeilige Terminbeschreibung, 100-Termine-Limit, Laden und Speichern.
+[OK] Vorhandene Buttons für Hinzufügen, Aktualisieren, Leeren, Löschen und
+     Speichern funktionieren mit dem zusätzlichen Dauerfeld.
+[OK] Windows-BAT-Startdatei bleibt erhalten.
+
+Flaschenhalsprüfung
+------------------
+[OK] Hinzufügen eines Termins: keine vollständige Neuzeichnung der Terminliste,
+     sondern Einfügen nur einer Zeile.
+[OK] Ändern eines Termins: direkte Aktualisierung der betroffenen Zeile.
+[OK] Löschen eines Termins: gezieltes Entfernen der betroffenen Zeile.
+[OK] Das Lesen erfolgt aus der TXT-Datei, das Schreiben durch direkte Erzeugung
+     des gesamten Texts aus den aktuellen Terminen.
+[OK] Keine Datenbank, kein fachlicher Cache und kein persistenter Index.
+[OK] Python-Bytecode-Cache wird beim BAT-Start mit -B deaktiviert.
+[OK] Dateischreiben durch temporäre Datei und atomaren Austausch abgesichert.
+
+Automatisierte Prüfungen
+-----------------------
+[OK] 14 Tests bestanden, darunter Dauer-Normalisierung und Grenzen,
+     Standarddauer, Speicherung/Einlesen individueller Werte, Singularform,
+     Kompatibilität mit alten Dateien, Ablehnung ungültiger Dauerangaben,
+     bestehende Erinnerungsregeln und 100-Termine-Limit.
+[OK] GUI-Tests in virtueller grafischer Umgebung: editierbares Auswahlfeld,
+     Anzeige der Dauer, Hinzufügen, Auswählen, Aktualisieren, Speichern,
+     Löschen, Zurücksetzen auf Standarddauer und Abweisung falscher Eingaben.
+
+Einschränkung
+------------
+Die Windows-BAT-Datei konnte in der Linux-Testumgebung nicht unter Windows
+selbst ausgeführt werden. Die Python-GUI und ihre Aktionen wurden jedoch in
+einer virtuellen grafischen Umgebung getestet.

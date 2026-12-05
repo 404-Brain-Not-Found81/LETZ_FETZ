@@ -1,5 +1,6 @@
 """CALCULATOR und TABLEVIEWER als native LETZ_FETZ-Qt-Seiten."""
 from __future__ import annotations
+from .language import tr
 
 from pathlib import Path
 import random
@@ -51,7 +52,7 @@ def _btn(title: str, icon: str = "ok", primary: bool = False) -> MetalButton:
 
 def _section_header(layout: QVBoxLayout, title: str, back_signal: Signal) -> None:
     nav = QHBoxLayout()
-    back = _btn("MENÜ", "back")
+    back = _btn(tr('MENÜ'), "back")
     back.clicked.connect(back_signal.emit)
     nav.addWidget(back)
     nav.addSpacing(12)
@@ -70,32 +71,32 @@ class _CalculationStep(Plate):
         body.setContentsMargins(17, 15, 17, 18)
         body.setSpacing(12)
         heading = QHBoxLayout()
-        self.title = _label("RECHENSCHRITT", 15, bold=True)
+        self.title = _label(tr('RECHENSCHRITT'), 15, bold=True)
         heading.addWidget(self.title)
         heading.addStretch()
-        heading.addWidget(_label("AUTO-RECHNUNG BEI ÄNDERUNG", 10))
-        self.btn_remove = _btn("ENTFERNEN", "cancel")
+        heading.addWidget(_label(tr('AUTO-RECHNUNG BEI ÄNDERUNG'), 10))
+        self.btn_remove = _btn(tr('ENTFERNEN'), "cancel")
         heading.addWidget(self.btn_remove)
         body.addLayout(heading)
 
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
         grid.setVerticalSpacing(6)
-        for index, title in enumerate(("ZWISCHENWERT / EINGABE A", "RECHNUNGSART", "EINGABE B")):
+        for index, title in enumerate((tr('ZWISCHENWERT / EINGABE A'), tr('RECHNUNGSART'), tr('EINGABE B'))):
             grid.addWidget(_label(title, 11, bold=True), 0, index)
             grid.setColumnStretch(index, 1)
         self.a = QPlainTextEdit()
-        self.a.setPlaceholderText("z. B. 999999999999999999...")
+        self.a.setPlaceholderText(tr('z. B. 999999999999999999...'))
         self.a.setFixedHeight(83)
         self.b = QPlainTextEdit()
-        self.b.setPlaceholderText("z. B. 123456789012345678...")
+        self.b.setPlaceholderText(tr('z. B. 123456789012345678...'))
         self.b.setFixedHeight(83)
         self.op = QComboBox()
         self.op.addItem("+ Addition", "add")
-        self.op.addItem("− Subtraktion", "sub")
-        self.op.addItem("× Multiplikation", "mul")
+        self.op.addItem(tr('− Subtraktion'), "sub")
+        self.op.addItem(tr('× Multiplikation'), "mul")
         self.op.addItem("÷ Division", "div")
-        self.btn_copy = _btn("ERGEBNIS KOPIEREN", "file")
+        self.btn_copy = _btn(tr('ERGEBNIS KOPIEREN'), "file")
         middle = QVBoxLayout()
         middle.addWidget(self.op)
         middle.addWidget(self.btn_copy)
@@ -104,7 +105,7 @@ class _CalculationStep(Plate):
         grid.addLayout(middle, 1, 1)
         grid.addWidget(self.b, 1, 2)
         body.addLayout(grid)
-        body.addWidget(_label("ERGEBNIS", 11, bold=True))
+        body.addWidget(_label(tr('ERGEBNIS'), 11, bold=True))
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
         self.output.setFixedHeight(100)
@@ -138,14 +139,14 @@ class MasseffectCalcPage(QWidget):
         _section_header(main, "CALCULATOR", self.back)
 
         controls = QHBoxLayout()
-        self.btn_add = _btn("SCHRITT HINZUFÜGEN", "both")
-        self.btn_recalc = _btn("ALLES NEU BERECHNEN", "convert")
-        self.btn_clear = _btn("ALLES LEEREN", "cancel")
+        self.btn_add = _btn(tr('SCHRITT HINZUFÜGEN'), "both")
+        self.btn_recalc = _btn(tr('ALLES NEU BERECHNEN'), "convert")
+        self.btn_clear = _btn(tr('ALLES LEEREN'), "cancel")
         for button in (self.btn_add, self.btn_recalc, self.btn_clear):
             controls.addWidget(button)
         controls.addStretch()
         main.addLayout(controls)
-        main.addWidget(_label("BELIEBIG LANGE GANZZAHLEN  ·  +  −  ×  ÷  ·  DIVISION MIT QUOTIENT UND REST", 11))
+        main.addWidget(_label(tr('BELIEBIG LANGE GANZZAHLEN  ·  +  −  ×  ÷  ·  DIVISION MIT QUOTIENT UND REST'), 11))
 
         scroller = QScrollArea()
         scroller.setWidgetResizable(True)
@@ -157,7 +158,7 @@ class MasseffectCalcPage(QWidget):
         self.steps_layout.addStretch(1)
         scroller.setWidget(self.steps_widget)
         main.addWidget(scroller, 1)
-        self.counter = _label("SCHRITTE: 0", 11, bold=True)
+        self.counter = _label(tr('SCHRITTE: 0'), 11, bold=True)
         main.addWidget(self.counter)
 
         self.steps: list[_CalculationStep] = []
@@ -191,8 +192,8 @@ class MasseffectCalcPage(QWidget):
 
     def _relabel(self) -> None:
         for index, step in enumerate(self.steps, start=1):
-            step.title.setText(f"RECHENSCHRITT {index}")
-        self.counter.setText(f"SCHRITTE: {len(self.steps)}")
+            step.title.setText((tr('RECHENSCHRITT ') + f'{index}'))
+        self.counter.setText((tr('SCHRITTE: ') + f'{len(self.steps)}'))
 
     def recalculate(self) -> None:
         self._timer.stop()
@@ -204,14 +205,14 @@ class MasseffectCalcPage(QWidget):
                 step.a.setReadOnly(False)
             try:
                 if index and intermediate is None:
-                    raise ValueError("Eingabe ist leer.")
+                    raise ValueError(tr('Eingabe ist leer.'))
                 left = parse_decimal(step.a.toPlainText()) if index == 0 else intermediate
                 right = parse_decimal(step.b.toPlainText())
                 result, intermediate = calculate(step.op.currentData(), left, right)
-                step.set_result(result, "OK: berechnet.", True)
+                step.set_result(result, tr('OK: berechnet.'), True)
             except (ValueError, ArithmeticError) as exc:
                 intermediate = None
-                step.set_result("", f"FEHLER: {exc}", False)
+                step.set_result("", (tr('FEHLER: ') + f'{exc}'), False)
 
     def clear(self) -> None:
         self._timer.stop()
@@ -224,10 +225,10 @@ class MasseffectCalcPage(QWidget):
     def copy_result(self, step: _CalculationStep) -> None:
         clipboard = QGuiApplication.clipboard()
         if clipboard is None:
-            step.status.setText("FEHLER: Zwischenablage nicht verfügbar.")
+            step.status.setText(tr('FEHLER: Zwischenablage nicht verfügbar.'))
             return
         clipboard.setText(step.output.toPlainText())
-        step.status.setText("OK: Ergebnis in die Zwischenablage kopiert.")
+        step.status.setText(tr('OK: Ergebnis in die Zwischenablage kopiert.'))
 
 
 class _PagedTableModel(QAbstractTableModel):
@@ -377,18 +378,18 @@ class _TableLoader(QThread):
 
 class _HitDialog(MetalDialog):
     def __init__(self, parent: QWidget, line: int, text: str):
-        super().__init__(parent, f"TREFFER: ZEILE {line}")
+        super().__init__(parent, (tr('TREFFER: ZEILE ') + f'{line}'))
         self.resize(610, 405)
         layout = QVBoxLayout(self.body)
         layout.setContentsMargins(18, 18, 18, 18)
-        layout.addWidget(_label(f"DATENSATZ {line}", 15, bold=True))
+        layout.addWidget(_label((tr('DATENSATZ ') + f'{line}'), 15, bold=True))
         detail = QPlainTextEdit(text)
         detail.setReadOnly(True)
         layout.addWidget(detail, 1)
         controls = QHBoxLayout()
         controls.addStretch()
-        self.btn_jump = _btn("ZUM DATENSATZ", "convert", primary=True)
-        close = _btn("SCHLIESSEN", "cancel")
+        self.btn_jump = _btn(tr('ZUM DATENSATZ'), "convert", primary=True)
+        close = _btn(tr('SCHLIESSEN'), "cancel")
         controls.addWidget(self.btn_jump)
         controls.addWidget(close)
         layout.addLayout(controls)
@@ -403,6 +404,8 @@ class MasseffectTablePage(QWidget):
         super().__init__(parent)
         self.setStyleSheet(INPUT_STYLE)
         self._loader: _TableLoader | None = None
+        from .file_drop import FileDrop
+        self._file_drop = FileDrop(self, (".csv", ".txt"), lambda paths, _: self.load_file_path(paths[0]), lambda: self._loader is None)
         self.filename = "keine"
         self.delimiter_name = "-"
         self.model = _PagedTableModel()
@@ -412,27 +415,27 @@ class MasseffectTablePage(QWidget):
 
         _section_header(main, "TABLEVIEWER", self.back)
         action = QHBoxLayout()
-        self.btn_file = _btn("DATEI WÄHLEN", "folder", primary=True)
+        self.btn_file = _btn(tr('DATEI WÄHLEN'), "folder", primary=True)
         self.btn_file.clicked.connect(self.choose_file)
         action.addWidget(self.btn_file)
-        action.addWidget(SectionLabel("LOKALE CSV-/TXT-TABELLEN"))
+        action.addWidget(SectionLabel(tr('LOKALE CSV-/TXT-TABELLEN')))
         action.addStretch()
         main.addLayout(action)
 
-        self.meta = _label("DATEI: keine  ·  TRENNZEICHEN: -  ·  ZEILEN: 0  ·  SPALTEN: 0  ·  DATENSÄTZE: 0  ·  SEITEN: 0", 11)
+        self.meta = _label(tr('DATEI: keine  ·  TRENNZEICHEN: -  ·  ZEILEN: 0  ·  SPALTEN: 0  ·  DATENSÄTZE: 0  ·  SEITEN: 0'), 11)
         self.meta.setTextFormat(Qt.TextFormat.PlainText)
         self.meta.setWordWrap(True)
         main.addWidget(self.meta)
         toolbar = QHBoxLayout()
         toolbar.setSpacing(8)
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Suche in der gesamten Tabelle …")
+        self.search_input.setPlaceholderText(tr('Suche in der gesamten Tabelle …'))
         self.search_input.returnPressed.connect(self.search)
-        self.btn_search = _btn("SUCHEN", "search")
+        self.btn_search = _btn(tr('SUCHEN'), "search")
         self.btn_search.clicked.connect(self.search)
         toolbar.addWidget(self.search_input, 2)
         toolbar.addWidget(self.btn_search)
-        toolbar.addWidget(_label("PRO SEITE", 11))
+        toolbar.addWidget(_label(tr('PRO SEITE'), 11))
         self.per_page = QComboBox()
         for value in (25, 50, 100, 250, 500):
             self.per_page.addItem(str(value), value)
@@ -440,16 +443,16 @@ class MasseffectTablePage(QWidget):
         self.per_page.currentIndexChanged.connect(self.change_page_size)
         toolbar.addWidget(self.per_page)
         self.goto_input = QLineEdit()
-        self.goto_input.setPlaceholderText("Seite")
+        self.goto_input.setPlaceholderText(tr('Seite'))
         self.goto_input.setFixedWidth(74)
         self.goto_input.returnPressed.connect(self.goto_input_page)
-        self.btn_go = _btn("GEHE", "convert")
+        self.btn_go = _btn(tr('GEHE'), "convert")
         self.btn_go.clicked.connect(self.goto_input_page)
         toolbar.addWidget(self.goto_input)
         toolbar.addWidget(self.btn_go)
         main.addLayout(toolbar)
 
-        self.accordion = MetalButton("SPALTEN EIN-/AUSBLENDEN", "down", checkable=True,
+        self.accordion = MetalButton(tr('SPALTEN EIN-/AUSBLENDEN'), "down", checkable=True,
                                      height=38, font_px=11)
         self.accordion.setChecked(True)
         accordion_row = QHBoxLayout()
@@ -500,14 +503,14 @@ class MasseffectTablePage(QWidget):
         main.addWidget(self.table, 1)
 
         pager = QHBoxLayout()
-        self.btn_first = _btn("ERSTE SEITE", "back")
-        self.btn_prev = _btn("VORHERIGE", "back")
-        self.btn_next = _btn("NÄCHSTE", "convert")
-        self.btn_last = _btn("LETZTE SEITE", "convert")
-        self.btn_rand = _btn("ZUFÄLLIGE SEITE", "both")
-        self.page_label = _label("SEITE 0 / 0", 11, bold=True)
-        self.btn_top = _btn("SEITENANFANG", "up")
-        self.btn_bottom = _btn("SEITENENDE", "down")
+        self.btn_first = _btn(tr('ERSTE SEITE'), "back")
+        self.btn_prev = _btn(tr('VORHERIGE'), "back")
+        self.btn_next = _btn(tr('NÄCHSTE'), "convert")
+        self.btn_last = _btn(tr('LETZTE SEITE'), "convert")
+        self.btn_rand = _btn(tr('ZUFÄLLIGE SEITE'), "both")
+        self.page_label = _label(tr('SEITE 0 / 0'), 11, bold=True)
+        self.btn_top = _btn(tr('SEITENANFANG'), "up")
+        self.btn_bottom = _btn(tr('SEITENENDE'), "down")
         for button in (self.btn_first, self.btn_prev, self.btn_next, self.btn_last, self.btn_rand):
             pager.addWidget(button)
         pager.addWidget(self.page_label)
@@ -597,7 +600,7 @@ class MasseffectTablePage(QWidget):
         self.accordion.set_icon("down" if opened else "convert")
 
     def choose_file(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "CSV-/TXT-DATEI WÄHLEN", "", "Tabellen (*.csv *.txt);;Alle Dateien (*)")
+        path, _ = QFileDialog.getOpenFileName(self, tr('CSV-/TXT-DATEI WÄHLEN'), "", tr('Tabellen (*.csv *.txt);;Alle Dateien (*)'))
         if path:
             self.load_file_path(path)
 
@@ -605,7 +608,7 @@ class MasseffectTablePage(QWidget):
         if self._loader is not None:
             return
         self.btn_file.setEnabled(False)
-        self.meta.setText(f"LADE DATEI: {Path(path).name} …")
+        self.meta.setText((tr('LADE DATEI: ') + f'{Path(path).name}' + ' …'))
         self._loader = _TableLoader(path, self)
         self._loader.loaded.connect(lambda data, error: self._loaded(path, data, error))
         self._loader.finished.connect(self._load_finished)
@@ -620,7 +623,7 @@ class MasseffectTablePage(QWidget):
     def _loaded(self, path: str, data: TableData | None, error: str) -> None:
         if data is None:
             self._refresh_labels()
-            MessageDialog(self, "DATEI KONNTE NICHT GELADEN WERDEN", error).exec()
+            MessageDialog(self, tr('DATEI KONNTE NICHT GELADEN WERDEN'), error).exec()
             return
         self.install_data(data, Path(path).name)
 
@@ -647,9 +650,8 @@ class MasseffectTablePage(QWidget):
 
     def _refresh_labels(self) -> None:
         rows, cols, pages = len(self.model.rows), len(self.model.headers), self.model.pages
-        self.meta.setText(f"DATEI: {self.filename}  ·  TRENNZEICHEN: {self.delimiter_name}  ·  "
-                          f"ZEILEN: {rows}  ·  SPALTEN: {cols}  ·  DATENSÄTZE: {rows}  ·  SEITEN: {pages}")
-        self.page_label.setText(f"SEITE {self.model.page if rows else 0} / {pages}")
+        self.meta.setText((tr('DATEI: ') + f'{self.filename}' + tr('  ·  TRENNZEICHEN: ') + f'{self.delimiter_name}' + tr('  ·  ZEILEN: ') + f'{rows}' + tr('  ·  SPALTEN: ') + f'{cols}' + tr('  ·  DATENSÄTZE: ') + f'{rows}' + tr('  ·  SEITEN: ') + f'{pages}'))
+        self.page_label.setText((tr('SEITE ') + f'{(self.model.page if rows else 0)}' + ' / ' + f'{pages}'))
         for button in (self.btn_first, self.btn_prev):
             button.setEnabled(bool(rows) and self.model.page > 1)
         for button in (self.btn_next, self.btn_last):
@@ -687,7 +689,7 @@ class MasseffectTablePage(QWidget):
                 if dialog.exec():
                     self.jump_to_record(index)
                 return
-        MessageDialog(self, "KEIN TREFFER", f"In der gesamten Tabelle keine Übereinstimmung für: {query}").exec()
+        MessageDialog(self, tr('KEIN TREFFER'), (tr('In der gesamten Tabelle keine Übereinstimmung für: ') + f'{query}')).exec()
 
     def jump_to_record(self, index: int) -> None:
         self.go_page(index // self.model.per_page + 1)

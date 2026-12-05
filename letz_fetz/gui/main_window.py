@@ -14,6 +14,8 @@ from .. import display
 from ..files import filter_supported, list_images, output_dir
 from ..progress import EtaEstimator, format_bytes, format_duration
 from . import icons
+from .file_drop import FileDrop
+from .language import tr, language, save_language
 from .dialogs import DoneDialog, FolderPicker, MessageDialog, ResolutionDialog, open_folder
 from .frameless import MetalWindow
 from .theme import Col, alpha, font, paint_engraved_text
@@ -21,9 +23,9 @@ from .widgets import (ROLE_INFO, ROLE_ON, ROLE_PATH, ROLE_PIXMAP, ROLE_STATE, El
                       MetalButton, MetalProgressBar, Plate, SectionLabel, ThumbDelegate)
 
 MODE_TITLES = {
-    C.MODE_COMPRESS: "BILDKOMPRIMIERUNG",
-    C.MODE_CONVERT: "BILDKONVERTER",
-    C.MODE_BOTH: "KOMPRIMIERUNG & KONVERTER",
+    C.MODE_COMPRESS: tr('BILDKOMPRIMIERUNG'),
+    C.MODE_CONVERT: tr('BILDKONVERTER'),
+    C.MODE_BOTH: tr('KOMPRIMIERUNG & KONVERTER'),
 }
 
 
@@ -48,7 +50,7 @@ class HeroTitle(QWidget):
         paint_engraved_text(p, QRectF(0, 6, w, 96), "LETZ_FETZ", font(78, QFont.Weight.Black, 8.0),
                             Col.ORANGE, glow=Col.ORANGE)
         y = 118
-        subtitle = "BILDWERKSTATT  ·  TERMINE  ·  CALCULATOR  ·  TABLEVIEWER  ·  SHORTPROMPTS  ·  BOOKMARK  ·  MP4  ·  BEDJ BETA_V0.7.1"
+        subtitle = tr('BILDWERKSTATT  ·  TERMINE  ·  CALCULATOR  ·  TABLEVIEWER  ·  SHORTPROMPTS  ·  BOOKMARK  ·  MP4  ·  BEDJ BETA_V0.7.1')
         sub_font = font(15, QFont.Weight.Bold, 2.0)
         while QFontMetricsF(sub_font).horizontalAdvance(subtitle) > w - 80 and sub_font.pixelSize() > 10:
             sub_font.setPixelSize(sub_font.pixelSize() - 1)
@@ -57,7 +59,7 @@ class HeroTitle(QWidget):
         p.fillRect(QRectF(w / 2 - gap - line, y, line, 2), alpha(Col.ORANGE, 200))
         p.fillRect(QRectF(w / 2 + gap, y, line, 2), alpha(Col.ORANGE, 200))
         paint_engraved_text(p, QRectF(0, y - 14, w, 30), subtitle, sub_font, Col.STEEL)
-        paint_engraved_text(p, QRectF(0, 136, w, 26), "BILDER  ·  TERMINPLANER  ·  RECHNER  ·  TABELLEN  ·  KURZPROMPTS  ·  LESEZEICHEN  ·  AUDIO  ·  DJ",
+        paint_engraved_text(p, QRectF(0, 136, w, 26), tr('BILDER  ·  TERMINPLANER  ·  RECHNER  ·  TABELLEN  ·  KURZPROMPTS  ·  LESEZEICHEN  ·  AUDIO  ·  DJ'),
                             font(11, QFont.Weight.DemiBold, 1.8), Col.TEXT_DIM)
         p.end()
 
@@ -84,24 +86,25 @@ class StartPage(QWidget):
         lay.addWidget(HeroTitle())
         lay.addSpacing(8)
         tiles = [
-            (C.MODE_COMPRESS, "BILDKOMPRIMIERUNG", "compress", "Bilder um 20 %, 50 % oder 80 % verkleinern"),
-            (C.MODE_CONVERT, "BILDKONVERTER", "convert", "Bilder nach PNG, WEBP, JPEG, JPG oder ICO umwandeln"),
-            (C.MODE_BOTH, "KOMPRIMIERUNG & KONVERTER", "both", "Umwandeln und komprimieren in einem Durchgang"),
-            (C.MODE_TERMIN, "TERMIN-TOOL", "calendar", "Termine anlegen, bearbeiten, löschen und speichern"),
-            (C.MODE_MASSEFFECT_CALC, "CALCULATOR", "calculator", "Ganzzahlrechnung mit beliebig langen Zahlen und Schritten"),
-            (C.MODE_MASSEFFECT_TABLE, "TABLEVIEWER", "table", "CSV-/TXT-Tabellen anzeigen, durchsuchen und navigieren"),
-            (C.MODE_SHORTPROMPTS, "LF_SHORTPROMPTS", "shortprompts", "Kurzprompts suchen, verwalten, kopieren und kombinieren"),
-            (C.MODE_BOOKMARK, "LETZ_BOOKMARK", "bookmark", "Browser-Lesezeichen importieren, organisieren und exportieren"),
-            (C.MODE_MP4, "LETZ MP4 CONVERTER", "mp4", "MP4 nach MP3 konvertieren und MP3 exakt schneiden"),
-            (C.MODE_BEDJ, "LETZ BEDJ", "bedj", "Zwei Decks, Playlist, Crossfade und Video · " + C.BEDJ_BADGE),
+            (C.MODE_COMPRESS, tr('BILDKOMPRIMIERUNG'), "compress", tr('Bilder um 20 %, 50 % oder 80 % verkleinern')),
+            (C.MODE_CONVERT, tr('BILDKONVERTER'), "convert", tr('Bilder nach PNG, WEBP, JPEG, JPG oder ICO umwandeln')),
+            (C.MODE_BOTH, tr('KOMPRIMIERUNG & KONVERTER'), "both", tr('Umwandeln und komprimieren in einem Durchgang')),
+            (C.MODE_TERMIN, tr('TERMIN-TOOL'), "calendar", tr('Termine anlegen, bearbeiten, löschen und speichern')),
+            (C.MODE_MASSEFFECT_CALC, "CALCULATOR", "calculator", tr('Ganzzahlrechnung mit beliebig langen Zahlen und Schritten')),
+            (C.MODE_MASSEFFECT_TABLE, "TABLEVIEWER", "table", tr('CSV-/TXT-Tabellen anzeigen, durchsuchen und navigieren')),
+            (C.MODE_SHORTPROMPTS, "SHORTPROMPTS", "shortprompts", tr('Kurzprompts suchen, verwalten, kopieren und kombinieren')),
+            (C.MODE_BOOKMARK, "BOOKMARK_MANAGER", "bookmark", tr('Browser-Lesezeichen importieren, organisieren und exportieren')),
+            (C.MODE_MP4, "MP4 CONVERTER/MP3 TRIMMER", "mp4", tr('MP4 nach MP3 konvertieren und MP3 exakt schneiden')),
+            (C.MODE_BEDJ, "LETZ_BEDJ", "bedj", tr('Zwei Decks, Playlist, Crossfade und Video · ') + C.BEDJ_BADGE),
         ]
+        tiles.sort(key=lambda tile: tr(tile[1]).casefold())
         self.tiles = []
         for row_number, group in enumerate((tiles[:4], tiles[4:7], tiles[7:])):
             row = QHBoxLayout()
             row.setSpacing(16)
             row.addStretch(1)
             for mode, caption, icon, hint in group:
-                tile = MenuTile(caption, icon, hint, badge=C.BEDJ_BADGE if mode == C.MODE_BEDJ else "")
+                tile = MenuTile(tr(caption), icon, tr(hint), badge=C.BEDJ_BADGE if mode == C.MODE_BEDJ else "", new=mode in C.NEW_MODES)
                 tile.clicked.connect(lambda _=False, m=mode: self.chosen.emit(m))
                 row.addWidget(tile)
                 self.tiles.append(tile)
@@ -110,11 +113,11 @@ class StartPage(QWidget):
             if row_number < 2:
                 lay.addSpacing(6)
         lay.addSpacing(5)
-        hint = _label("MENÜPUNKT WÄHLEN", 12, Col.TEXT_DIM, True)
+        hint = _label(tr('MENÜPUNKT WÄHLEN'), 12, Col.TEXT_DIM, True)
         hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(hint)
         lay.addStretch(3)
-        foot = _label(f"{threads} THREADS ERKANNT  ·  {workers} WORKER-BUDGET  ·  V{C.VERSION}", 11, Col.TEXT_DIM, True)
+        foot = _label((f'{threads}' + tr(' THREADS ERKANNT  ·  ') + f'{workers}' + ' WORKER-BUDGET  ·  V' + f'{C.VERSION}'), 11, Col.TEXT_DIM, True)
         foot.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(foot)
 
@@ -157,9 +160,9 @@ class ThumbGrid(QListWidget):
             r = QRectF(self.viewport().rect())
             icons.paint_icon(p, "images", QRectF(r.center().x() - 34, r.center().y() - 70, 68, 68),
                              alpha(Col.STEEL, 90))
-            paint_engraved_text(p, r.adjusted(0, 40, 0, 0), "NOCH KEINE BILDER GELADEN",
+            paint_engraved_text(p, r.adjusted(0, 40, 0, 0), tr('NOCH KEINE BILDER GELADEN'),
                                 font(18, QFont.Weight.Bold, 4.0), alpha(Col.TEXT, 150))
-            paint_engraved_text(p, r.adjusted(0, 92, 0, 0), "»ORDNER / BILDER WÄHLEN« ANKLICKEN",
+            paint_engraved_text(p, r.adjusted(0, 92, 0, 0), tr('»ORDNER / BILDER WÄHLEN« ANKLICKEN'),
                                 font(12, QFont.Weight.DemiBold, 2.5), Col.TEXT_DIM)
             p.end()
 
@@ -197,9 +200,9 @@ class WorkPage(QWidget):
         top.setFixedHeight(66)
         tl = QHBoxLayout(top)
         tl.setContentsMargins(18, 12, 18, 14)
-        self.btn_back = MetalButton("MENÜ", "back", height=38)
+        self.btn_back = MetalButton(tr('MENÜ'), "back", height=38)
         self.title = _label("", 22, Col.ORANGE, True)
-        self.btn_pick = MetalButton("ORDNER / BILDER WÄHLEN", "folder", height=38, min_width=250)
+        self.btn_pick = MetalButton(tr('ORDNER / BILDER WÄHLEN'), "folder", height=38, min_width=250)
         tl.addWidget(self.btn_back)
         tl.addSpacing(14)
         tl.addWidget(self.title, 1)
@@ -215,11 +218,11 @@ class WorkPage(QWidget):
         lb = QHBoxLayout(self.level_box)
         lb.setContentsMargins(0, 0, 0, 0)
         lb.setSpacing(6)
-        lb.addWidget(SectionLabel("KOMPRESSION"))
+        lb.addWidget(SectionLabel(tr('KOMPRESSION')))
         self.level_group = QButtonGroup(self)
         for i, (lvl, ic) in enumerate(zip(C.COMPRESSION_LEVELS, ("gauge1", "gauge2", "gauge3"))):
             b = MetalButton(f"{lvl} %", ic, height=36, checkable=True, min_width=96, font_px=13)
-            b.setToolTip(f"Ziel: Datei mindestens {lvl} % kleiner – bei garantierter Bildqualität")
+            b.setToolTip((tr('Ziel: Datei mindestens ') + f'{lvl}' + tr(' % kleiner – bei garantierter Bildqualität')))
             self.level_group.addButton(b, lvl)
             lb.addWidget(b)
         self.level_group.button(50).setChecked(True)
@@ -228,12 +231,12 @@ class WorkPage(QWidget):
         fb = QHBoxLayout(self.format_box)
         fb.setContentsMargins(0, 0, 0, 0)
         fb.setSpacing(6)
-        fb.addWidget(SectionLabel("ZIELFORMAT"))
+        fb.addWidget(SectionLabel(tr('ZIELFORMAT')))
         self.format_group = QButtonGroup(self)
         self._formats = list(C.TARGET_FORMATS)
         for i, fmt in enumerate(self._formats):
             b = MetalButton(fmt.upper(), "file", height=36, checkable=True, min_width=88, font_px=13)
-            b.setToolTip(C.ICO_SOURCE_HINT if fmt == "ico" else f"Ausgabe als .{fmt}")
+            b.setToolTip(tr(C.ICO_SOURCE_HINT) if fmt == "ico" else (tr('Ausgabe als .') + f'{fmt}'))
             self.format_group.addButton(b, i)
             fb.addWidget(b)
         self.format_group.button(self._formats.index("webp")).setChecked(True)
@@ -241,21 +244,22 @@ class WorkPage(QWidget):
         # Zwei getrennte Zeilen verhindern Überlauf mit fünf Zielformaten.
         ol.addWidget(self.level_box)
         ol.addWidget(self.format_box)
-        self.ico_hint = _label(C.ICO_SOURCE_HINT, 12, Col.TEXT)
+        self.ico_hint = _label(tr(C.ICO_SOURCE_HINT), 12, Col.TEXT)
         self.ico_hint.setWordWrap(True)
         self.ico_hint.hide()
         ol.addWidget(self.ico_hint)
-        self.source_label = ElidedLabel("QUELLE: –", 12)
+        self.source_label = ElidedLabel(tr('QUELLE: –'), 12)
         ol.addWidget(self.source_label)
         lay.addWidget(opts)
 
         # Vorschau
         self.grid = ThumbGrid()
         lay.addWidget(self.grid, 1)
+        self._file_drop = FileDrop(self.grid, C.CONVERTIBLE_EXT, self._drop_images, lambda: not self._locked and not self.loading)
 
         sel = QHBoxLayout()
         self.sel_label = _label("", 13, Col.TEXT, True)
-        self.btn_all = MetalButton("ALLE AN / AUS", "select", height=34, font_px=12)
+        self.btn_all = MetalButton(tr('ALLE AN / AUS'), "select", height=34, font_px=12)
         sel.addWidget(self.sel_label, 1)
         sel.addWidget(self.btn_all)
         lay.addLayout(sel)
@@ -269,19 +273,18 @@ class WorkPage(QWidget):
         pv = QVBoxLayout()
         pv.setSpacing(6)
         self.bar = MetalProgressBar()
-        self.status = ElidedLabel("BEREIT", 12, Col.TEXT_DIM)
+        self.status = ElidedLabel(tr('BEREIT'), 12, Col.TEXT_DIM)
         pv.addWidget(self.bar)
         pv.addWidget(self.status)
         bl.addLayout(pv, 1)
-        self.btn_archive = MetalButton("ARCHIV", "archive", height=56, min_width=150, font_px=15, icon_size=20)
+        self.btn_archive = MetalButton(tr('ARCHIV'), "archive", height=56, min_width=150, font_px=15, icon_size=20)
         self.btn_go = MetalButton("LETZ_FETZ", "bolt", variant="primary", height=56, min_width=230,
                                   font_px=20, icon_size=24, rivets=True)
         bl.addWidget(self.btn_archive)
         bl.addWidget(self.btn_go)
         lay.addWidget(bottom)
 
-        foot = _label(f"{threads} THREADS ERKANNT  ·  {workers} WORKER (THREADS − 1)  ·  OHNE CACHE · OHNE INDEX "
-                      f"· OHNE DATENBANK", 10, Col.TEXT_DIM, True)
+        foot = _label((f'{threads}' + tr(' THREADS ERKANNT  ·  ') + f'{workers}' + tr(' WORKER (THREADS − 1)  ·  OHNE CACHE · OHNE INDEX · OHNE DATENBANK')), 10, Col.TEXT_DIM, True)
         lay.addWidget(foot)
 
         self.btn_back.clicked.connect(self._go_back)
@@ -311,9 +314,9 @@ class WorkPage(QWidget):
         self.grid.clear()
         self.paths = []
         self.folder = None
-        self.source_label.setText("QUELLE: –   ·   ZIEL: –")
+        self.source_label.setText(tr('QUELLE: –   ·   ZIEL: –'))
         self.bar.set_value(0, "")
-        self.status.setText("BEREIT – ORDNER ODER BILDER WÄHLEN")
+        self.status.setText(tr('BEREIT – ORDNER ODER BILDER WÄHLEN'))
         self._refresh()
 
     def _go_back(self) -> None:
@@ -321,6 +324,17 @@ class WorkPage(QWidget):
         self.back.emit()
 
     # --- Laden ---------------------------------------------------------------------------
+    def _drop_images(self, files, _point):
+        paths, skipped = filter_supported(files, self.mode)
+        if not paths:
+            MessageDialog(self.main, tr("HINWEIS"), tr("In der Auswahl wurden keine passenden Bilder gefunden.")).exec()
+            return
+        # Same output-folder convention as the existing picker; first source folder
+        # is used for a selection spanning several directories.
+        folder = os.path.dirname(paths[0])
+        self.last_dir = folder
+        self._load(folder, paths, skipped)
+
     def pick(self) -> None:
         dlg = FolderPicker(self.main, self.mode, self.last_dir or self.folder or "")
         if not dlg.exec() or not dlg.result_folder:
@@ -333,12 +347,12 @@ class WorkPage(QWidget):
             else:
                 paths, skipped = filter_supported(dlg.result_files, self.mode)
         except OSError as exc:
-            MessageDialog(self.main, "HINWEIS", f"Ordner kann nicht gelesen werden:\n{exc}").exec()
+            MessageDialog(self.main, tr('HINWEIS'), (tr('Ordner kann nicht gelesen werden:\n') + f'{exc}')).exec()
             return
         if not paths:
             extra = "\nIm Modus BILDKOMPRIMIERUNG werden PNG, JPEG/JPG und WEBP bearbeitet." \
                 if self.mode == C.MODE_COMPRESS else ""
-            MessageDialog(self.main, "HINWEIS", "In der Auswahl wurden keine passenden Bilder gefunden." + extra).exec()
+            MessageDialog(self.main, tr('HINWEIS'), tr('In der Auswahl wurden keine passenden Bilder gefunden.') + extra).exec()
             return
         self._load(folder, paths, skipped)
 
@@ -347,9 +361,8 @@ class WorkPage(QWidget):
         self._clear()
         self.folder = folder
         self.paths = paths
-        skip_txt = f"   ·   {skipped} Datei(en) in diesem Modus nicht unterstützt" if skipped else ""
-        self.source_label.setText(f"QUELLE: {os.path.normpath(folder)}   ·   {len(paths)} Bild(er){skip_txt}"
-                                  f"   ·   ZIEL: {os.path.normpath(output_dir(folder))}")
+        skip_txt = ('   ·   ' + f'{skipped}' + tr(' Datei(en) in diesem Modus nicht unterstützt')) if skipped else ""
+        self.source_label.setText((tr('QUELLE: ') + f'{os.path.normpath(folder)}' + '   ·   ' + f'{len(paths)}' + tr(' Bild(er)') + f'{skip_txt}' + tr('   ·   ZIEL: ') + f'{os.path.normpath(output_dir(folder))}'))
         self.grid.setUpdatesEnabled(False)
         for p in paths:
             it = QListWidgetItem(os.path.basename(p))
@@ -388,17 +401,17 @@ class WorkPage(QWidget):
         it = self.grid.item(i)
         it.setData(ROLE_STATE, "error")
         it.setData(ROLE_ON, False)
-        it.setData(ROLE_INFO, {"label": "nicht lesbar"})
+        it.setData(ROLE_INFO, {"label": tr('nicht lesbar')})
         it.setToolTip(f"{it.data(ROLE_PATH)}\n{err}")
 
     def _thumb_progress(self, gen: int, done: int, total: int) -> None:
         if gen != self.generation:
             return
-        self.bar.set_value(done / total, f"VORSCHAU {done} / {total}")
+        self.bar.set_value(done / total, (tr('VORSCHAU ') + f'{done}' + ' / ' + f'{total}'))
         if done >= total:
             self.loading = False
             self.bar.set_value(0, "")
-            self.status.setText("VORSCHAU FERTIG – BILDER ANKLICKEN ZUM AB-/ANWÄHLEN, DANN LETZ_FETZ")
+            self.status.setText(tr('VORSCHAU FERTIG – BILDER ANKLICKEN ZUM AB-/ANWÄHLEN, DANN LETZ_FETZ'))
             self._refresh()
 
     # --- Auswahl -------------------------------------------------------------------------
@@ -417,14 +430,14 @@ class WorkPage(QWidget):
 
     def _refresh(self) -> None:
         ico_active = self.mode in (C.MODE_CONVERT, C.MODE_BOTH) and self._formats[self.format_group.checkedId()] == "ico"
-        self.ico_hint.setText(C.ICO_SOURCE_HINT + ("  ·  7 feste Icon-Größen; Kompressionsziel nicht garantiert."
-                                                  if self.mode == C.MODE_BOTH else "  ·  7 feste Icon-Größen."))
+        self.ico_hint.setText(tr(C.ICO_SOURCE_HINT) + (tr('  ·  7 feste Icon-Größen; Kompressionsziel nicht garantiert.')
+                                                  if self.mode == C.MODE_BOTH else tr('  ·  7 feste Icon-Größen.')))
         self.ico_hint.setVisible(ico_active)
         sel = self._selected()
         total = self.grid.count()
         size = sum((it.data(ROLE_INFO) or {}).get("bytes", 0) for it in sel)
-        self.sel_label.setText(f"{len(sel)} / {total} BILDER AUSGEWÄHLT  ·  {format_bytes(size)}" if total
-                               else "KEINE BILDER")
+        self.sel_label.setText((f'{len(sel)}' + ' / ' + f'{total}' + tr(' BILDER AUSGEWÄHLT  ·  ') + f'{format_bytes(size)}') if total
+                               else tr('KEINE BILDER'))
         busy = self.runner is not None or self._locked
         self.btn_go.setEnabled(bool(sel) and not self.loading and not busy)
         self.btn_all.setEnabled(total > 0 and not busy and not self.loading)
@@ -446,7 +459,7 @@ class WorkPage(QWidget):
         try:
             self._out_dir, jobs = build_jobs(paths, self.folder, self.mode, level, target, self.workers)
         except OSError as exc:
-            MessageDialog(self.main, "HINWEIS", f"Ordner {C.OUTPUT_DIR_NAME} kann nicht angelegt werden:\n{exc}").exec()
+            MessageDialog(self.main, tr('HINWEIS'), (tr('Ordner ') + f'{C.OUTPUT_DIR_NAME}' + tr(' kann nicht angelegt werden:\n') + f'{exc}')).exec()
             return
         self._weights = {}
         for it in sel:
@@ -487,10 +500,9 @@ class WorkPage(QWidget):
         if self._eta is None or self.runner is None:
             return
         rem = self._eta.remaining()
-        rest = "WIRD BERECHNET …" if rem is None else f"≈ {format_duration(rem)}"
-        last = f"   ·   ZULETZT: {self._last_name}" if self._last_name else ""
-        self.status.setText(f"VERSTRICHEN {format_duration(self._eta.elapsed())}   ·   REST {rest}"
-                            f"   ·   {self.workers} WORKER{last}")
+        rest = tr('WIRD BERECHNET …') if rem is None else f"≈ {format_duration(rem)}"
+        last = (tr('   ·   ZULETZT: ') + f'{self._last_name}') if self._last_name else ""
+        self.status.setText((tr('VERSTRICHEN ') + f'{format_duration(self._eta.elapsed())}' + tr('   ·   REST ') + f'{rest}' + '   ·   ' + f'{self.workers}' + ' WORKER' + f'{last}'))
 
     def _on_finished(self, complete: bool) -> None:
         self._clock.stop()
@@ -502,10 +514,8 @@ class WorkPage(QWidget):
         from ..batch import summarize
         summary = summarize(self._results, self._total)
         self.bar.set_value(1.0 if complete else self._eta.fraction,
-                           "LETZ_FETZ_DONE" if complete else "ABGEBROCHEN")
-        self.status.setText(f"LETZ_FETZ_DONE  ·  {summary['done']} / {summary['total']} BILDER  ·  "
-                            f"{format_bytes(summary['in_bytes'])} → {format_bytes(summary['out_bytes'])}  ·  "
-                            f"DAUER {format_duration(seconds)}" if complete else "ABGEBROCHEN")
+                           "LETZ_FETZ_DONE" if complete else tr('ABGEBROCHEN'))
+        self.status.setText(('LETZ_FETZ_DONE  ·  ' + f"{summary['done']}" + ' / ' + f"{summary['total']}" + tr(' BILDER  ·  ') + f"{format_bytes(summary['in_bytes'])}" + ' → ' + f"{format_bytes(summary['out_bytes'])}" + tr('  ·  DAUER ') + f'{format_duration(seconds)}') if complete else tr('ABGEBROCHEN'))
         self._lock(False)
         self._eta = None
         if complete and not self.main.closing:
@@ -525,7 +535,7 @@ class WorkPage(QWidget):
 
 class MainWindow(MetalWindow):
     def __init__(self):
-        super().__init__(C.APP_TITLE.upper(), resolution_button=True)
+        super().__init__(tr(C.APP_TITLE.upper()), resolution_button=True)
         self.closing = False
         self.threads, self.workers = C.detect_threads()
         self._pages: dict[str, QWidget] = {}    # Werkzeuge erst bei erster Benutzung erstellen
@@ -534,6 +544,8 @@ class MainWindow(MetalWindow):
         self.resolution = display.load_resolution()
         self._apply_resolution_size()
         self.title_bar.btn_res.clicked.connect(self.choose_resolution)
+        self.title_bar.btn_en.clicked.connect(lambda: self.choose_language("en"))
+        self.title_bar.btn_de.clicked.connect(lambda: self.choose_language("de"))
         lay = QVBoxLayout(self.body)
         lay.setContentsMargins(0, 0, 0, 0)
         self.stack = QStackedWidget()
@@ -549,7 +561,7 @@ class MainWindow(MetalWindow):
             page = factory()
             self._pages[key] = page
             self.stack.addWidget(page)
-            page.back.connect(lambda: self._show(self.start_page, C.APP_TITLE.upper()))
+            page.back.connect(lambda: self._show(self.start_page, tr(C.APP_TITLE.upper())))
         return page
 
     @property
@@ -605,8 +617,7 @@ class MainWindow(MetalWindow):
 
     # --- Auflösung -----------------------------------------------------------------------
     def _resolution_tooltip(self) -> None:
-        self.title_bar.btn_res.setToolTip(f"Auflösung der Ansicht wählen – gespeichert: "
-                                          f"{display.label(self.resolution)}")
+        self.title_bar.btn_res.setToolTip((tr('Auflösung der Ansicht wählen – gespeichert: ') + f'{display.label(self.resolution)}'))
 
     def _apply_resolution_size(self) -> None:
         """Hauptfenster auf die gewählte Auflösung setzen (begrenzt auf den freien Bildschirm)."""
@@ -623,6 +634,26 @@ class MainWindow(MetalWindow):
         if screen is not None:
             self.move(free.center() - QPoint(width // 2, height // 2))
 
+    def choose_language(self, code):
+        self.title_bar.btn_en.setChecked(language() == "en")
+        self.title_bar.btn_de.setChecked(language() == "de")
+        if code == language():
+            return
+        if any(not p.can_close() for p in self._pages.values() if hasattr(p, "can_close")) or ("work" in self._pages and self.work_page.busy()):
+            MessageDialog(self, tr("HINWEIS"), tr("Bitte laufende Arbeiten zuerst abschließen.")).exec()
+            return
+        ask = MessageDialog(self, tr("SPRACHE ÄNDERN"), tr("Sprache wechseln und neu starten? Nicht gespeicherte Termine und nicht exportierte Bookmarks gehen dabei verloren."), [(tr("ABBRECHEN"), "back", False), (tr("JETZT NEU STARTEN"), "ok", True)])
+        ask.exec()
+        if ask.choice != 1:
+            return
+        try:
+            save_language(code)
+        except OSError as exc:
+            MessageDialog(self, tr("HINWEIS"), str(exc)).exec()
+            return
+        if not self.restart():
+            save_language(language())
+
     def choose_resolution(self) -> None:
         dlg = ResolutionDialog(self, self.resolution)
         if not dlg.exec() or dlg.selected == self.resolution:
@@ -630,20 +661,18 @@ class MainWindow(MetalWindow):
         try:
             display.save_resolution(dlg.selected)
         except OSError as exc:
-            MessageDialog(self, "HINWEIS", f"Die Auflösung konnte nicht gespeichert werden:\n{exc}").exec()
+            MessageDialog(self, tr('HINWEIS'), (tr('Die Auflösung konnte nicht gespeichert werden:\n') + f'{exc}')).exec()
             return
         self.resolution = dlg.selected
         self._resolution_tooltip()
         name = display.label(self.resolution)
         if self._pages.get("work") is not None and self.work_page.busy():
-            MessageDialog(self, "AUFLÖSUNG GESPEICHERT",
-                          f"Neue Auflösung: {name}.\nLETZ_FETZ arbeitet gerade – die Auflösung gilt "
-                          f"ab dem nächsten Start für alle Fenster.").exec()
+            MessageDialog(self, tr('AUFLÖSUNG GESPEICHERT'),
+                          (tr('Neue Auflösung: ') + f'{name}' + tr('.\nLETZ_FETZ arbeitet gerade – die Auflösung gilt ab dem nächsten Start für alle Fenster.'))).exec()
             return
-        ask = MessageDialog(self, "AUFLÖSUNG GESPEICHERT",
-                            f"Neue Auflösung: {name}.\nSie gilt nach einem Neustart für alle Fenster. "
-                            f"Jetzt neu starten? Nicht gespeicherte Termine und nicht exportierte Bookmarks gehen dabei verloren.",
-                            [("SPÄTER", "back", False), ("JETZT NEU STARTEN", "ok", True)])
+        ask = MessageDialog(self, tr('AUFLÖSUNG GESPEICHERT'),
+                            (tr('Neue Auflösung: ') + f'{name}' + tr('.\nSie gilt nach einem Neustart für alle Fenster. Jetzt neu starten? Nicht gespeicherte Termine und nicht exportierte Bookmarks gehen dabei verloren.')),
+                            [(tr('SPÄTER'), "back", False), (tr('JETZT NEU STARTEN'), "ok", True)])
         ask.exec()
         if ask.choice == 1:
             self.restart()
@@ -668,7 +697,7 @@ class MainWindow(MetalWindow):
         result = process.startDetached()             # PySide6: bool (ältere Bindungen: (bool, pid))
         started = result[0] if isinstance(result, tuple) else bool(result)
         if not started:
-            MessageDialog(self, "HINWEIS", "Neustart nicht möglich. Bitte LETZ_FETZ manuell neu starten.").exec()
+            MessageDialog(self, tr('HINWEIS'), tr('Neustart nicht möglich. Bitte LETZ_FETZ manuell neu starten.')).exec()
             return False
         self.close()
         return True
@@ -681,9 +710,8 @@ class MainWindow(MetalWindow):
             self.close()
         elif page is self._pages.get("work"):
             if self._pages.get("work") is not None and self.work_page.busy():
-                MessageDialog(self, "BEARBEITUNG LÄUFT",
-                              "LETZ_FETZ arbeitet gerade. Die Rückkehr zur Hauptansicht ist nach "
-                              "Abschluss der Bearbeitung möglich.").exec()
+                MessageDialog(self, tr('BEARBEITUNG LÄUFT'),
+                              tr('LETZ_FETZ arbeitet gerade. Die Rückkehr zur Hauptansicht ist nach Abschluss der Bearbeitung möglich.')).exec()
                 return
             self.work_page._go_back()
         else:
@@ -695,7 +723,7 @@ class MainWindow(MetalWindow):
 
     def open_mode(self, mode: str) -> None:
         if mode == C.MODE_TERMIN:
-            self._show(self.termin_page, f"{C.APP_NAME} · TERMIN-TOOL")
+            self._show(self.termin_page, (f'{C.APP_NAME}' + tr(' · TERMIN-TOOL')))
             return
         if mode == C.MODE_MASSEFFECT_CALC:
             self._show(self.calc_page, f"{C.APP_NAME} · CALCULATOR")
@@ -704,16 +732,16 @@ class MainWindow(MetalWindow):
             self._show(self.table_page, f"{C.APP_NAME} · TABLEVIEWER")
             return
         if mode == C.MODE_SHORTPROMPTS:
-            self._show(self.shortprompts_page, f"{C.APP_NAME} · LF_SHORTPROMPTS")
+            self._show(self.shortprompts_page, f"{C.APP_NAME} · SHORTPROMPTS")
             return
         if mode == C.MODE_BOOKMARK:
-            self._show(self.bookmark_page, f"{C.APP_NAME} · LETZ_BOOKMARK")
+            self._show(self.bookmark_page, f"{C.APP_NAME} · BOOKMARK_MANAGER")
             return
         if mode == C.MODE_MP4:
-            self._show(self.mp4_page, f"{C.APP_NAME} · LETZ MP4 CONVERTER")
+            self._show(self.mp4_page, f"{C.APP_NAME} · MP4 CONVERTER/MP3 TRIMMER")
             return
         if mode == C.MODE_BEDJ:
-            self._show(self.bedj_page, f"{C.APP_NAME} · LETZ BEDJ · {C.BEDJ_BADGE}")
+            self._show(self.bedj_page, f"{C.APP_NAME} · LETZ_BEDJ · {C.BEDJ_BADGE}")
             return
         self.work_page.set_mode(mode)
         self._show(self.work_page, f"{C.APP_NAME} · {MODE_TITLES[mode]}")
@@ -725,16 +753,15 @@ class MainWindow(MetalWindow):
             return
         mp4 = self._pages.get("mp4")
         if mp4 is not None and not mp4.can_close():
-            MessageDialog(self, "AUDIOBEARBEITUNG LÄUFT",
-                          "Bitte laufende MP4-/MP3-Aufträge und Dateiauswahl abschließen oder die Audiovorschau stoppen.").exec()
+            MessageDialog(self, tr('AUDIOBEARBEITUNG LÄUFT'),
+                          tr('Bitte laufende MP4-/MP3-Aufträge und Dateiauswahl abschließen oder die Audiovorschau stoppen.')).exec()
             e.ignore()
             return
         work = self._pages.get("work")
         if work is not None and work.busy():
-            dlg = MessageDialog(self, "BEARBEITUNG LÄUFT",
-                                "LETZ_FETZ arbeitet gerade. Jetzt beenden?\n"
-                                "Bereits fertige Bilder bleiben im Ordner LETZ_FETZ_DONE erhalten.",
-                                [("WEITERARBEITEN", "back", False), ("BEENDEN", "close", True)])
+            dlg = MessageDialog(self, tr('BEARBEITUNG LÄUFT'),
+                                tr('LETZ_FETZ arbeitet gerade. Jetzt beenden?\nBereits fertige Bilder bleiben im Ordner LETZ_FETZ_DONE erhalten.'),
+                                [(tr('WEITERARBEITEN'), "back", False), (tr('BEENDEN'), "close", True)])
             dlg.exec()
             if dlg.choice != 1:
                 e.ignore()

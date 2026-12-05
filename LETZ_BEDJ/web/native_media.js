@@ -3,8 +3,9 @@
 const embeddedBEDJ=new URLSearchParams(location.search).has('embedded');
 const nativeBEDJ={bridge:null,media:{},failure:'',ready:null};
 if(embeddedBEDJ){
+  document.body.classList.add("embedded");
   nativeBEDJ.ready=new Promise((resolve,reject)=>{
-    if(typeof QWebChannel!=='function'||!window.qt?.webChannelTransport){reject(new Error('Native Qt-WebChannel-Verbindung fehlt.'));return;}
+    if(typeof QWebChannel!=='function'||!window.qt?.webChannelTransport){reject(new Error((window.letzT?.("Native Qt-WebChannel-Verbindung fehlt.") ?? "Native Qt-WebChannel-Verbindung fehlt.")));return;}
     new QWebChannel(qt.webChannelTransport,channel=>{
       const bridge=nativeBEDJ.bridge=channel.objects.bedj;
       bridge.stateChanged.connect((deck,state)=>nativeBEDJ.media[deck]?.accept(JSON.parse(state)));
@@ -24,34 +25,34 @@ class NativeDeckMedia extends EventTarget{
   event(name){this.dispatchEvent(new Event(name));}
   send(action,value=null,generation=this.generation){
     return nativeBEDJ.ready.then(bridge=>new Promise((resolve,reject)=>{
-      if(generation!==this.generation){reject(new DOMException('Quelle gewechselt','AbortError'));return;}
+      if(generation!==this.generation){reject(new DOMException((window.letzT?.("Quelle gewechselt") ?? "Quelle gewechselt"),'AbortError'));return;}
       bridge.command(this.deck,generation,action,JSON.stringify(value),error=>error?reject(new Error(error)):resolve());
     }));
   }
   fail(error,generation){if(generation!==this.generation)return;this.error={code:4,message:error.message||String(error)};this.paused=true;this.playing=false;this.networkState=0;this.rejectPlay(error);this.event('error');}
   rejectPlay(error){if(this._play){const p=this._play;this._play=null;clearTimeout(p.timer);p.reject(error);}}
   setFile(file){
-    this.rejectPlay(new DOMException('Quelle gewechselt','AbortError'));this.generation++;this.file=file;this.reset();this.networkState=2;
+    this.rejectPlay(new DOMException((window.letzT?.("Quelle gewechselt") ?? "Quelle gewechselt"),'AbortError'));this.generation++;this.file=file;this.reset();this.networkState=2;
     const generation=this.generation;this.send('load',{path:file.path,key:file.key},generation).catch(e=>this.fail(e,generation));
   }
   hasAttribute(name){return name==='src'&&!!this.file;}
-  removeAttribute(name){if(name!=='src'||!this.file)return;this.rejectPlay(new DOMException('Quelle entladen','AbortError'));this.generation++;this.file=null;this.reset();this.send('unload').catch(()=>{});}
+  removeAttribute(name){if(name!=='src'||!this.file)return;this.rejectPlay(new DOMException((window.letzT?.("Quelle entladen") ?? "Quelle entladen"),'AbortError'));this.generation++;this.file=null;this.reset();this.send('unload').catch(()=>{});}
   load(){} // native source is opened once via setFile, no HTML preload
   get currentTime(){const elapsed=this.playing&&!this.paused&&!this.seeking&&!this.ended?(performance.now()-this.stamp)/1000:0;return Math.max(0,Math.min(Number.isFinite(this.duration)?this.duration:Infinity,this.position+elapsed));}
   set currentTime(value){if(!this.file||!Number.isFinite(value))return;this.position=Math.max(0,value);this.stamp=performance.now();this.seeking=true;this.ended=false;this.event('seeking');const generation=this.generation;this.send('seek',this.position).catch(e=>this.fail(e,generation));}
   get volume(){return this._volume;}
   set volume(value){value=Math.max(0,Math.min(1,Number(value)));if(!Number.isFinite(value)||value===this._volume)return;this._volume=value;if(this.file){const generation=this.generation;this.send('volume',value).catch(e=>this.fail(e,generation));}}
   play(){
-    if(!this.file)return Promise.reject(new Error('Keine Datei geladen.'));
+    if(!this.file)return Promise.reject(new Error((window.letzT?.("Keine Datei geladen.") ?? "Keine Datei geladen.")));
     if(this.error&&nativeBEDJ.failure)return Promise.reject(new Error(this.error.message));
     if(this.error)this.setFile(this.file);
     if(this.playing&&!this.paused&&!this.ended)return Promise.resolve();
     if(this._play)return this._play.promise;
     const generation=this.generation;let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});
-    this._play={promise,resolve,reject,timer:setTimeout(()=>{if(generation===this.generation){this.rejectPlay(new Error('libmpv meldet keine Wiedergabebereitschaft.'));this.pause();}},15000)};
+    this._play={promise,resolve,reject,timer:setTimeout(()=>{if(generation===this.generation){this.rejectPlay(new Error((window.letzT?.("libmpv meldet keine Wiedergabebereitschaft.") ?? "libmpv meldet keine Wiedergabebereitschaft.")));this.pause();}},15000)};
     this.send('play').catch(e=>this.fail(e,generation));return promise;
   }
-  pause(){if(!this.file)return;const wasPlaying=!this.paused;this.position=this.currentTime;this.stamp=performance.now();this.paused=true;this.playing=false;this.rejectPlay(new DOMException('Wiedergabe pausiert','AbortError'));const generation=this.generation;this.send('pause').catch(e=>this.fail(e,generation));if(wasPlaying)this.event('pause');}
+  pause(){if(!this.file)return;const wasPlaying=!this.paused;this.position=this.currentTime;this.stamp=performance.now();this.paused=true;this.playing=false;this.rejectPlay(new DOMException((window.letzT?.("Wiedergabe pausiert") ?? "Wiedergabe pausiert"),'AbortError'));const generation=this.generation;this.send('pause').catch(e=>this.fail(e,generation));if(wasPlaying)this.event('pause');}
   accept(s){
     if(!this.file||s.generation!==this.generation)return;
     const generation=this.generation,oldReady=this.readyState,oldDuration=this.duration,oldPaused=this.paused,oldEnded=this.ended,oldSeeking=this.seeking,oldPlaying=this.playing;

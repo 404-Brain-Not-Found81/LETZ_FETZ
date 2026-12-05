@@ -5,7 +5,7 @@ let libraryRevision=0;
 const decks = {};
 let ffReady = false;
 let transitionOn=false, transitionSeconds=3, transitionMode=1, overlap=null, transitionTimer=0, transitionDeadline=0, fadeTimer=0, playSerial=0;
-const transitionNames={1:"Crossfade",2:"Direkter Wechsel",3:"Volle Überlappung"};
+const transitionNames={1:"Crossfade",2:(window.letzT?.("Direkter Wechsel") ?? "Direkter Wechsel"),3:(window.letzT?.("Volle Überlappung") ?? "Volle Überlappung")};
 let programSource=null, programLoad=-1, programFrame=null, programFrameKind=null;
 const projectLogo=$('header .logo');projectLogo.addEventListener('load',()=>{if(programSource?.file?.type==='mp3')syncProgram();});
 const externalViews=new Set();
@@ -42,7 +42,7 @@ class Deck {
     this.art.addEventListener('load',()=>{if(this.file?.type==='mp3'&&(programSource===this||overlap?.from===this))syncProgram();});
     this.art.addEventListener('error',()=>{if(this.file?.type==='mp3'&&this.art.getAttribute('src')!=='Logo.png')this.art.src='Logo.png';});
     this.canvas=this.wave.querySelector('canvas');this.playedCanvas=this.wave.querySelector('.wave-played'); this.slider=this.wave.querySelector('input');
-    this.slider.setAttribute('aria-label',`Wiedergabeposition Deck ${id}`);
+    this.slider.setAttribute('aria-label',((window.letzT?.("Wiedergabeposition Deck ") ?? "Wiedergabeposition Deck ") + String(id) + ""));
     this.slider.addEventListener('input',()=>{if(embeddedBEDJ)this.sliderPreview=true;else this.seekFromSlider();});
     this.slider.addEventListener('change',()=>{this.sliderPreview=false;if(embeddedBEDJ)this.seekFromSlider();});
     this.slider.addEventListener('blur',()=>{this.sliderPreview=false;});
@@ -54,7 +54,7 @@ class Deck {
     }
     this.el.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes(MEDIA_DRAG)||e.dataTransfer.types.includes(PLAYLIST_DRAG)){e.preventDefault();e.dataTransfer.dropEffect='copy';this.el.classList.add('dragover');}});
     this.el.addEventListener('dragleave',e=>{if(!this.el.contains(e.relatedTarget))this.el.classList.remove('dragover');});
-    this.el.addEventListener('drop',e=>{e.preventDefault();this.el.classList.remove('dragover');const entry=playlist.find(x=>x.id===e.dataTransfer.getData(PLAYLIST_DRAG));if(entry){startPlaylist(entry);return;}const key=e.dataTransfer.getData(MEDIA_DRAG);const f=library.find(x=>x.key===key);if(f)loadManual(this,f);});
+    this.el.addEventListener('drop',e=>{e.preventDefault();this.el.classList.remove('dragover');const entry=playlist.find(x=>x.id===e.dataTransfer.getData(PLAYLIST_DRAG));if(entry){startPlaylist(entry,this.id);return;}const key=e.dataTransfer.getData(MEDIA_DRAG);const f=library.find(x=>x.key===key);if(f)startPlaylist(addPlaylist(f),this.id);});
     // Coalesce overlapping viewport and canvas resize events into one redraw.
     let resizeFrame=0;
     const scheduleDraw=()=>{if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;this.draw();this.updateRuler();});};
@@ -64,7 +64,7 @@ class Deck {
   }
   onMediaEvent(media,event){
     if(media!==this.media||!this.file||!media.hasAttribute('src'))return;
-    if(event==='error'&&media.error)this.note('Wiedergabefehler: '+(media.error.message||'Datei oder Codec wird nicht unterstützt.'));
+    if(event==='error'&&media.error)this.note((window.letzT?.("Wiedergabefehler: ") ?? "Wiedergabefehler: ")+(media.error.message||(window.letzT?.("Datei oder Codec wird nicht unterstützt.") ?? "Datei oder Codec wird nicht unterstützt.")));
     if(event==='loadedmetadata'&&this.entry?.state==='error'){this.entry.state='loaded';updatePlaylistRow(this.entry);updatePlaylistOverview();}
     if(event==='playing'&&!media.paused&&!media.ended){
       this.actuallyPlaying=true;
@@ -82,7 +82,7 @@ class Deck {
     playlistEvent(this,event,media);
     if(ended&&id===this.loadId&&this.file?.type==='mp4'){
       this.releaseMedia();
-      this.note(this.entry?'Video beendet.':'Video beendet. Play lädt es erneut.');
+      this.note(this.entry?(window.letzT?.("Video beendet.") ?? "Video beendet."):(window.letzT?.("Video beendet. Play lädt es erneut.") ?? "Video beendet. Play lädt es erneut."));
     }
     this.update();
     if(event==='pause'&&media.paused)this.resumeInterrupted();
@@ -118,13 +118,13 @@ class Deck {
     this.art.hidden=file.type!=='mp3';this.art.removeAttribute('src');
     if(file.type==='mp3')this.art.src='artwork?'+new URLSearchParams({path:file.path,key:file.key});
     this.el.classList.add('loaded');const track=this.el.querySelector('.track');track.textContent=file.name;track.title=file.path;
-    this.loadSource();this.note('Geladen. Play startet die Wiedergabe.');
+    this.loadSource();this.note((window.letzT?.("Geladen. Play startet die Wiedergabe.") ?? "Geladen. Play startet die Wiedergabe."));
     this.update();this.draw();syncProgram();
-    if(ffReady)this.requestAnalysis();else this.waveNote('FFmpeg-Ordner fehlt');
+    if(ffReady)this.requestAnalysis();else this.waveNote((window.letzT?.("FFmpeg-Ordner fehlt") ?? "FFmpeg-Ordner fehlt"));
   }
   requestAnalysis(){
     this.waveNeeded=true;
-    this.waveNote('Waveform wartet auf Medienbereitschaft …');
+    this.waveNote((window.letzT?.("Waveform wartet auf Medienbereitschaft …") ?? "Waveform wartet auf Medienbereitschaft …"));
     this.maybeAnalyze();
   }
   maybeAnalyze(){
@@ -136,8 +136,8 @@ class Deck {
   async analyze(){
     if(!this.file)return;
     const generation=++this.generation;this.waveAbort?.abort();this.waveAbort=new AbortController();
-    const file=this.file;this.peaks=[];this.waveNote('Waveform wird berechnet …');this.draw();
-    try{const r=await api('wave',{deck:this.id,path:file.path,key:file.key},this.waveAbort.signal);if(generation!==this.generation)return;this.peaks=r.peaks;this.waveNote('Waveform bereit');this.draw();}
+    const file=this.file;this.peaks=[];this.waveNote((window.letzT?.("Waveform wird berechnet …") ?? "Waveform wird berechnet …"));this.draw();
+    try{const r=await api('wave',{deck:this.id,path:file.path,key:file.key},this.waveAbort.signal);if(generation!==this.generation)return;this.peaks=r.peaks;this.waveNote((window.letzT?.("Waveform bereit") ?? "Waveform bereit"));this.draw();}
     catch(e){if(generation!==this.generation||e.name==='AbortError')return;this.waveNote(e.message);}
     finally{if(generation===this.generation)this.waveAbort=null;}
   }
@@ -157,9 +157,9 @@ class Deck {
     try{
       if(!await this.ensureSource()||!current())return false;
       await this.media.play();
-      if(current())this.note('Wiedergabe'+(this.nativeMedia&&this.media.hwdec&&this.media.hwdec!=='no'?' · GPU: '+this.media.hwdec:''));return current();
+      if(current())this.note((window.letzT?.("Wiedergabe") ?? "Wiedergabe")+(this.nativeMedia&&this.media.hwdec&&this.media.hwdec!=='no'?' · GPU: '+this.media.hwdec:''));return current();
     }
-    catch(e){if(current()){this.note('Wiedergabe nicht möglich: '+e.message);if(this.entry)playlistMessage('AUTOPLAY ggf. per Play fortsetzen: '+e.message);this.wantsPlay=false;syncProgram();}return false;}
+    catch(e){if(current()){this.note((window.letzT?.("Wiedergabe nicht möglich: ") ?? "Wiedergabe nicht möglich: ")+e.message);if(this.entry)playlistMessage((window.letzT?.("AUTOPLAY ggf. per Play fortsetzen: ") ?? "AUTOPLAY ggf. per Play fortsetzen: ")+e.message);this.wantsPlay=false;syncProgram();}return false;}
     finally{if(this.playAttempt===attempt&&this.playPending===id){this.playPending=null;if(embeddedBEDJ){for(const d of Object.values(decks))d.maybeAnalyze();pumpMetadata();}}}
   }
   resumeInterrupted(newVisibility=false){
@@ -168,11 +168,11 @@ class Deck {
     // One recovery attempt per interruption/visibility change; no polling or forced restart after Stop.
     this.resumeTried=true;this.resumeAt=this.media.currentTime;this.play(true,true);
   }
-  pause(){this.wantsPlay=false;this.manualHold=true;if(this.entry){playlistHeld=true;holdOtherDeck(this);}else if(overlap&&(overlap.from===this||overlap.to===this))resetOverlap();this.media.pause();this.note('Pausiert');if(this.retiring){clearDeck(this);fillDeck(this);}checkTransition();}
-  stop(){this.wantsPlay=false;this.manualHold=true;if(this.entry){playlistHeld=true;holdOtherDeck(this);}else if(overlap&&(overlap.from===this||overlap.to===this))resetOverlap();this.media.pause();if(Number.isFinite(this.media.duration))this.seek(0);this.note('Gestoppt');if(this.retiring){clearDeck(this);fillDeck(this);}this.update();checkTransition();if(this.entry&&this.entry.started&&this.entry.state!=='played'){this.entry.state='paused';updatePlaylistRow(this.entry);updatePlaylistOverview();}}
+  pause(){this.wantsPlay=false;this.manualHold=true;if(this.entry){playlistHeld=true;holdOtherDeck(this);}else if(overlap&&(overlap.from===this||overlap.to===this))resetOverlap();this.media.pause();this.note((window.letzT?.("Pausiert") ?? "Pausiert"));if(this.retiring){clearDeck(this);fillDeck(this);}checkTransition();}
+  stop(){this.wantsPlay=false;this.manualHold=true;if(this.entry){playlistHeld=true;holdOtherDeck(this);}else if(overlap&&(overlap.from===this||overlap.to===this))resetOverlap();this.media.pause();if(Number.isFinite(this.media.duration))this.seek(0);this.note((window.letzT?.("Gestoppt") ?? "Gestoppt"));if(this.retiring){clearDeck(this);fillDeck(this);}this.update();checkTransition();if(this.entry&&this.entry.started&&this.entry.state!=='played'){this.entry.state='paused';updatePlaylistRow(this.entry);updatePlaylistOverview();}}
   update(){
     const m=this.media, playing=!!this.file&&!m.paused&&!m.ended&&!m.error;
-    this.el.classList.toggle('actually-playing',playing&&this.actuallyPlaying&&m.readyState>=2&&!m.seeking);this.el.classList.toggle('playing',playing);const state=this.el.querySelector('.state'),label=playing?'PLAY':this.file?'GELADEN':'BEREIT';if(state.textContent!==label)state.textContent=label;
+    this.el.classList.toggle('actually-playing',playing&&this.actuallyPlaying&&m.readyState>=2&&!m.seeking);this.el.classList.toggle('playing',playing);const state=this.el.querySelector('.state'),label=playing?'PLAY':this.file?(window.letzT?.("GELADEN") ?? "GELADEN"):(window.letzT?.("BEREIT") ?? "BEREIT");if(state.textContent!==label)state.textContent=label;
     for(const b of this.el.querySelectorAll('[data-action]'))if(b.disabled!==!this.file)b.disabled=!this.file;
     this.slider.disabled=!this.file||!Number.isFinite(m.duration)||m.duration<=0;
     if(!document.hidden){this.progress();this.updateRuler();}
@@ -278,7 +278,7 @@ function pumpMetadata(){
     break;
   }
 }
-function addPlaylist(file,before=null){
+function addPlaylist(file,before=null,defer=false){
   const entry={id:String(++serial),file,duration:null,metadataDone:false,
     state:'pending',eligible:active,lane:null,started:false,row:null};
   const at=before?playlist.indexOf(before):-1;
@@ -286,17 +286,20 @@ function addPlaylist(file,before=null){
   playlist.splice(at<0?playlist.length:at,0,entry);
   $('#playlist').insertBefore(buildPlaylistRow(entry),at<0?null:before.row);
   updatePlaylistEdges(...previousEdges);
-  markLibrary(file.key);
+  file.row?.classList.add('in-playlist');
   metadataQueue.push(entry);
+  if(!defer)finishPlaylistBatch();
+  return entry;
+}
+function finishPlaylistBatch(){
   if(active)replan();
   else updatePlaylistOverview();
   pumpMetadata();
-  playlistMessage(`${playlist.length} Titel in der Playlist.`);
-  return entry;
+  playlistMessage(("" + String(playlist.length) + (window.letzT?.(" Titel in der Playlist.") ?? " Titel in der Playlist.")));
 }
 const stateLabels={
-  pending:'Wartet',loaded:'Bereit',playing:'Läuft',buffering:'Puffert',
-  paused:'Pausiert',played:'Gespielt',error:'Fehler'
+  pending:(window.letzT?.("Wartet") ?? "Wartet"),loaded:(window.letzT?.("Bereit") ?? "Bereit"),playing:(window.letzT?.("Läuft") ?? "Läuft"),buffering:(window.letzT?.("Puffert") ?? "Puffert"),
+  paused:(window.letzT?.("Pausiert") ?? "Pausiert"),played:(window.letzT?.("Gespielt") ?? "Gespielt"),error:(window.letzT?.("Fehler") ?? "Fehler")
 };
 function setText(node,value){
   if(node.textContent!==value)node.textContent=value;
@@ -327,7 +330,7 @@ function updatePlaylistOverview(){
   const old=$('#playlist .is-next');
   if(old&&old!==next?.row)old.classList.remove('is-next');
   next?.row?.classList.add('is-next');
-  setText($('#playlist-count'),`${playlist.length} Titel`);
+  setText($('#playlist-count'),("" + String(playlist.length) + (window.letzT?.(" Titel") ?? " Titel")));
   setText($('#playlist-live'),live.join(' / ')||'—');
   setText($('#playlist-next'),next?.file.name||'—');
   setText($('#playlist-played'),String(played));
@@ -381,7 +384,7 @@ function buildPlaylistRow(e){
   row.insertCell().className='playlist-duration';
   const state=row.insertCell();
   state.className='playlist-state';
-  for(const [className,text] of [['playlist-state-label',''],['playlist-lane',''],['playlist-next-badge','Als Nächstes']]){
+  for(const [className,text] of [['playlist-state-label',''],['playlist-lane',''],['playlist-next-badge',(window.letzT?.("Als Nächstes") ?? "Als Nächstes")]]){
     const label=document.createElement('span');
     label.className=className;
     label.textContent=text;
@@ -391,15 +394,15 @@ function buildPlaylistRow(e){
   actions.className='playlist-row-actions';
   const group=document.createElement('div');
   group.className='assign';
-  const up=makeButton('↑','Hoch',()=>movePlaylist(e,playlist[playlist.indexOf(e)-1]));
+  const up=makeButton('↑',(window.letzT?.("Hoch") ?? "Hoch"),()=>movePlaylist(e,playlist[playlist.indexOf(e)-1]));
   up.dataset.move='up';
-  const down=makeButton('↓','Runter',()=>movePlaylist(e,playlist[playlist.indexOf(e)+1],true));
+  const down=makeButton('↓',(window.letzT?.("Runter") ?? "Runter"),()=>movePlaylist(e,playlist[playlist.indexOf(e)+1],true));
   down.dataset.move='down';
   const start=makeButton('▶','Start',()=>startPlaylist(e));
   start.className='playlist-start';
-  const remove=makeButton('×','Entfernen',()=>removePlaylistEntry(e));
+  const remove=makeButton('×',(window.letzT?.("Entfernen") ?? "Entfernen"),()=>removePlaylistEntry(e));
   remove.className='playlist-remove';
-  remove.setAttribute('aria-label',`${e.file.name} entfernen`);
+  remove.setAttribute('aria-label',("" + String(e.file.name) + (window.letzT?.(" entfernen") ?? " entfernen")));
   group.append(up,down,start,remove);
   actions.append(group);
   for(const cell of row.cells)cell.setAttribute('role','cell');
@@ -432,7 +435,7 @@ function removePlaylistEntry(entry){
   markLibrary(entry.file.key);
   if(active)replan();
   else updatePlaylistOverview();
-  playlistMessage(`${entry.file.name} aus der Playlist entfernt.`);
+  playlistMessage(("" + String(entry.file.name) + (window.letzT?.(" aus der Playlist entfernt.") ?? " aus der Playlist entfernt.")));
   if(restoreFocus){
     const next=playlist[Math.min(at,playlist.length-1)];
     (next?.row.querySelector('.playlist-remove')??$('#autoplay')).focus({preventScroll:true});
@@ -449,17 +452,17 @@ function clearPlaylist(){
   for(const row of $('#library').querySelectorAll('.in-playlist'))row.classList.remove('in-playlist');
   $('#playlist').replaceChildren();
   updatePlaylistOverview();
-  playlistMessage('Playlist geleert.');
+  playlistMessage((window.letzT?.("Playlist geleert.") ?? "Playlist geleert."));
 }
 $('#playlist-clear').addEventListener('click',clearPlaylist);
 const drop=$('#playlist-drop');
 drop.addEventListener('dragover',ev=>{const types=ev.dataTransfer.types;if(!types.includes(PLAYLIST_DRAG)&&!types.includes(MEDIA_DRAG))return;ev.preventDefault();ev.dataTransfer.dropEffect=types.includes(PLAYLIST_DRAG)?'move':'copy';drop.classList.add('dragover');});
 drop.addEventListener('dragleave',ev=>{if(!drop.contains(ev.relatedTarget))drop.classList.remove('dragover');});
 drop.addEventListener('drop',ev=>{ev.preventDefault();drop.classList.remove('dragover');const row=ev.target.closest('tr[data-entry]');const target=row?playlist.find(e=>e.id===row.dataset.entry):null;const after=row?ev.clientY>row.getBoundingClientRect().top+row.getBoundingClientRect().height/2:false;const e=playlist.find(x=>x.id===ev.dataTransfer.getData(PLAYLIST_DRAG));if(e){movePlaylist(e,target,after);return;}const file=library.find(x=>x.key===ev.dataTransfer.getData(MEDIA_DRAG));if(file)addPlaylist(file,target&&!after?target:target?playlist[playlist.indexOf(target)+1]:null);});
-function clearDeck(d){if(overlap&&(overlap.from===d||overlap.to===d))resetOverlap();d.wrap=false;d.retiring=false;d.actuallyPlaying=false;d.waveNeeded=false;d.wasPlaying=false;d.playOrder=0;d.transitionSent=false;d.manualHold=false;d.wantsPlay=false;d.resumeTried=false;d.entry=null;d.loadId++;d.generation++;d.waveAbort?.abort();d.file=null;d.releaseMedia();d.video.hidden=true;d.art.hidden=true;d.art.removeAttribute('src');d.el.querySelector('.disc-label').hidden=false;d.el.classList.remove('loaded');const track=d.el.querySelector('.track');track.textContent='Keine Datei geladen';track.title='';d.peaks=[];d.lastDrawPixel=-1;d.waveNote('Keine Datei');d.note('Keine Datei geladen.');d.update();d.draw();syncProgram();pumpMetadata();}
-function detachPlaylist(){resetOverlap();active=false;playlistHeld=false;lastStarted=null;for(const d of Object.values(decks)){const e=d.entry;if(e&&e.state!=='played'){e.state='pending';e.started=false;e.lane=null;updatePlaylistRow(e);}d.entry=null;d.wrap=false;d.retiring=false;}updatePlaylistOverview();playlistMessage('Playlist beendet · manuelle Deck-Zuweisung.');}
+function clearDeck(d){if(overlap&&(overlap.from===d||overlap.to===d))resetOverlap();d.wrap=false;d.retiring=false;d.actuallyPlaying=false;d.waveNeeded=false;d.wasPlaying=false;d.playOrder=0;d.transitionSent=false;d.manualHold=false;d.wantsPlay=false;d.resumeTried=false;d.entry=null;d.loadId++;d.generation++;d.waveAbort?.abort();d.file=null;d.releaseMedia();d.video.hidden=true;d.art.hidden=true;d.art.removeAttribute('src');d.el.querySelector('.disc-label').hidden=false;d.el.classList.remove('loaded');const track=d.el.querySelector('.track');track.textContent=(window.letzT?.("Keine Datei geladen") ?? "Keine Datei geladen");track.title='';d.peaks=[];d.lastDrawPixel=-1;d.waveNote((window.letzT?.("Keine Datei") ?? "Keine Datei"));d.note((window.letzT?.("Keine Datei geladen.") ?? "Keine Datei geladen."));d.update();d.draw();syncProgram();pumpMetadata();}
+function detachPlaylist(){resetOverlap();active=false;playlistHeld=false;lastStarted=null;for(const d of Object.values(decks)){const e=d.entry;if(e&&e.state!=='played'){e.state='pending';e.started=false;e.lane=null;updatePlaylistRow(e);}d.entry=null;d.wrap=false;d.retiring=false;}updatePlaylistOverview();playlistMessage((window.letzT?.("Playlist beendet · manuelle Deck-Zuweisung.") ?? "Playlist beendet · manuelle Deck-Zuweisung."));}
 function loadManual(d,file){if(active)detachPlaylist();d.load(file);}
-function startPlaylist(entry){resetOverlap();active=true;playlistHeld=false;lastStarted=null;const start=playlist.indexOf(entry);for(const d of Object.values(decks))clearDeck(d);for(const [i,e] of playlist.entries()){e.eligible=i>=start;e.started=false;e.lane=e.eligible?((i-start)%2?'B':'A'):null;if(e.eligible)e.state='pending';else if(e.state!=='played')e.state='pending';}fillDeck(decks.A);fillDeck(decks.B);for(const e of playlist)updatePlaylistRow(e);updatePlaylistOverview();playlistMessage('Playlist geladen · Start in Deck A.');if(autoplay)advance();checkTransition();}
+function startPlaylist(entry, firstDeck="A"){resetOverlap();active=true;playlistHeld=false;lastStarted=null;const start=playlist.indexOf(entry);for(const d of Object.values(decks))clearDeck(d);for(const [i,e] of playlist.entries()){e.eligible=i>=start;e.started=false;e.lane=e.eligible?((i-start)%2?(firstDeck==='A'?'B':'A'):firstDeck):null;if(e.eligible)e.state='pending';else if(e.state!=='played')e.state='pending';}fillDeck(decks.A);fillDeck(decks.B);for(const e of playlist)updatePlaylistRow(e);updatePlaylistOverview();playlistMessage(((window.letzT?.("Playlist geladen · Start in Deck ") ?? "Playlist geladen · Start in Deck ") + String(firstDeck) + "."));if(autoplay)advance();checkTransition();}
 function fillDeck(d){if(!active||d.wrap||d.retiring)return;const e=playlist.find(x=>x.eligible&&x.state==='pending'&&x.lane===d.id);if(!e)return; e.state='loaded';d.load(e.file,e);updatePlaylistRow(e);}
 function replan(){for(const d of Object.values(decks))if(d.wrap&&!d.wantsPlay)clearDeck(d); // Keep already started tracks in their deck; reschedule only unstarted titles.
   let lane=lastStarted==='A'?'B':'A';for(const e of playlist){if(!e.eligible||e.started||e.state==='played')continue;e.lane=lane;lane=lane==='A'?'B':'A';}
@@ -470,22 +473,22 @@ function replan(){for(const d of Object.values(decks))if(d.wrap&&!d.wantsPlay)cl
 function nextEntry(){return playlist.find(e=>e.eligible&&e.started&&e.state!=='played')||playlist.find(e=>e.eligible&&e.state!=='played');}
 function allowPlaylistPlay(d,asTransition=false){if(!active||!d.entry)return true;
   if(asTransition&&(d.wantsPlay||overlap?.to===d))return true;
-  if(d.entry.state==='played'||d.wrap||d.retiring){d.note('Zum Wiederholen Titel erneut aus der Playlist starten.');return false;}
-  if(!autoplay)return true;const next=nextEntry();if(next!==d.entry||Object.values(decks).some(other=>other!==d&&!other.media.paused&&!other.media.ended)){d.note('AUTOPLAY: Reihenfolge abwarten.');return false;}return true;
+  if(d.entry.state==='played'||d.wrap||d.retiring){d.note((window.letzT?.("Zum Wiederholen Titel erneut aus der Playlist starten.") ?? "Zum Wiederholen Titel erneut aus der Playlist starten."));return false;}
+  if(!autoplay)return true;const next=nextEntry();if(next!==d.entry||Object.values(decks).some(other=>other!==d&&!other.media.paused&&!other.media.ended)){d.note((window.letzT?.("AUTOPLAY: Reihenfolge abwarten.") ?? "AUTOPLAY: Reihenfolge abwarten."));return false;}return true;
 }
 function restartCycle(){
   resetOverlap();
   if(!active||playlistHeld)return false;
-  if(!playlist.length){active=false;playlistMessage('Playlist leer · AUTO_ENTFERNEN hat alle Titel entfernt.');return false;}
+  if(!playlist.length){active=false;playlistMessage((window.letzT?.("Playlist leer · AUTO_ENTFERNEN hat alle Titel entfernt.") ?? "Playlist leer · AUTO_ENTFERNEN hat alle Titel entfernt."));return false;}
   // Continue alternation even when the previous cycle had an odd number of titles.
   let lane=lastStarted==='A'?'B':'A';
   for(const d of Object.values(decks))clearDeck(d);
   for(const e of playlist){e.eligible=true;e.started=false;e.state='pending';e.lane=lane;lane=lane==='A'?'B':'A';}
   fillDeck(decks.A);fillDeck(decks.B);for(const e of playlist)updatePlaylistRow(e);
   updatePlaylistOverview();
-  playlistMessage('Playlist beginnt von vorne.');return true;
+  playlistMessage((window.letzT?.("Playlist beginnt von vorne.") ?? "Playlist beginnt von vorne."));return true;
 }
-function advance(){if(!active||!autoplay||playlistHeld)return;if(Object.values(decks).some(d=>d.file&&(!d.media.paused&&!d.media.ended||d.playPending===d.loadId)))return;let e=nextEntry();if(!e){if(!restartCycle())return;e=nextEntry();}const d=Object.values(decks).find(d=>d.entry===e);if(d&&e.state!=='error')d.play(true);else playlistMessage('Nächster Titel noch nicht spielbereit.');}
+function advance(){if(!active||!autoplay||playlistHeld)return;if(Object.values(decks).some(d=>d.file&&(!d.media.paused&&!d.media.ended||d.playPending===d.loadId)))return;let e=nextEntry();if(!e){if(!restartCycle())return;e=nextEntry();}const d=Object.values(decks).find(d=>d.entry===e);if(d&&e.state!=='error')d.play(true);else playlistMessage((window.letzT?.("Nächster Titel noch nicht spielbereit.") ?? "Nächster Titel noch nicht spielbereit."));}
 function removePlayed(){
   const previousEdges=[playlist[0],playlist.at(-1)];
   const removed=[];
@@ -534,7 +537,7 @@ function playlistEvent(d,event,media){
   if(event==='pause'&&media.paused&&!media.ended&&(state==='playing'||state==='buffering'))state='paused';
   if(event==='error'&&media.error){
     state='error';
-    playlistMessage('Wiedergabefehler: '+e.file.name);
+    playlistMessage((window.letzT?.("Wiedergabefehler: ") ?? "Wiedergabefehler: ")+e.file.name);
   }
   if(event==='ended'&&media.ended){
     state='played';
@@ -553,14 +556,14 @@ function playlistEvent(d,event,media){
   }
   updatePlaylistOverview();
 }
-function toggleButton(button,value){button.setAttribute('aria-pressed',String(value));button.querySelector('strong').textContent=value?'AN':'AUS';}
+function toggleButton(button,value){button.setAttribute('aria-pressed',String(value));button.querySelector('strong').textContent=value?(window.letzT?.("AN") ?? "AN"):(window.letzT?.("AUS") ?? "AUS");}
 $('#autoplay').addEventListener('click',()=>{autoplay=!autoplay;toggleButton($('#autoplay'),autoplay);if(autoplay){playlistHeld=false;advance();}else for(const d of Object.values(decks))if(d.wrap&&!d.wantsPlay)clearDeck(d);updatePlaylistOverview();checkTransition();});
 $('#auto-remove').addEventListener('click',()=>{autoRemove=!autoRemove;toggleButton($('#auto-remove'),autoRemove);if(autoRemove){for(const d of Object.values(decks))if(d.wrap&&!d.wantsPlay)clearDeck(d);removePlayed();}checkTransition();});
 // A single transition timer follows media time, not elapsed wall time. Timeupdate/seeked
 // also check the threshold when background timers are throttled.
 function running(d){return !!d.file&&!d.media.paused&&!d.media.ended&&!d.media.error;}
 function otherDeck(d){return decks[d.id==='A'?'B':'A'];}
-function holdOtherDeck(d){if(!overlap)return;const other=otherDeck(d);other.wantsPlay=false;other.manualHold=true;other.media.pause();other.note('Playlist angehalten.');resetOverlap();if(other.retiring){clearDeck(other);fillDeck(other);}}
+function holdOtherDeck(d){if(!overlap)return;const other=otherDeck(d);other.wantsPlay=false;other.manualHold=true;other.media.pause();other.note((window.letzT?.("Playlist angehalten.") ?? "Playlist angehalten."));resetOverlap();if(other.retiring){clearDeck(other);fillDeck(other);}}
 function clearTransitionTimer(){clearTimeout(transitionTimer);transitionTimer=0;transitionDeadline=0;}
 function setVolume(d,value){if(d.media.volume!==value)d.media.volume=value;}
 function pairValid(p){return p&&p.from.loadId===p.fromId&&p.to.loadId===p.toId&&p.from.file&&p.to.file;}
@@ -621,7 +624,7 @@ function promoteWrap(d){
   d.entry.state='loaded';for(const e of playlist)updatePlaylistRow(e);
   if(old.media.ended){clearDeck(old);fillDeck(old);}
   updatePlaylistOverview();
-  playlistMessage('Playlist beginnt von vorne.');
+  playlistMessage((window.letzT?.("Playlist beginnt von vorne.") ?? "Playlist beginnt von vorne."));
 }
 function overlapLength(d,target){const a=d.media.duration,b=target?.media.duration;return Number.isFinite(a)&&a>0?Math.min(transitionSeconds,a/2,Number.isFinite(b)&&b>0?b/2:Infinity):0;}
 function markWave(d,start,end,label){
@@ -646,15 +649,15 @@ function checkTransition(){
     if(a?.file&&b?.file&&!b.manualHold&&!b.media.ended&&(!active||b.entry&&!b.entry.started)){previewSource=a;previewTarget=b;previewSeconds=overlapLength(a,b);}
   }
   for(const d of all){const duration=d.media.duration;
-    if(overlap&&d===overlap.to)markWave(d,overlap.toStart,Math.min(duration,overlap.toStart+overlap.length),'Übergang hinein');
-    else if(overlap&&d===overlap.from)markWave(d,overlap.fromStart,duration,'Übergang hinaus');
-    else if(d===previewTarget&&previewSeconds>0)markWave(d,0,previewSeconds,'Übergang hinein');
-    else if(d===previewSource&&previewTarget&&previewSeconds>0)markWave(d,duration-previewSeconds,duration,'Übergang hinaus');
+    if(overlap&&d===overlap.to)markWave(d,overlap.toStart,Math.min(duration,overlap.toStart+overlap.length),(window.letzT?.("Übergang hinein") ?? "Übergang hinein"));
+    else if(overlap&&d===overlap.from)markWave(d,overlap.fromStart,duration,(window.letzT?.("Übergang hinaus") ?? "Übergang hinaus"));
+    else if(d===previewTarget&&previewSeconds>0)markWave(d,0,previewSeconds,(window.letzT?.("Übergang hinein") ?? "Übergang hinein"));
+    else if(d===previewSource&&previewTarget&&previewSeconds>0)markWave(d,duration-previewSeconds,duration,(window.letzT?.("Übergang hinaus") ?? "Übergang hinaus"));
     else markWave(d,0,0,'');
   }
-  const info=$('#transition-status');let message=transitionOn?(transitionMode===2?'Direkter Wechsel · am Titelende':transitionNames[transitionMode]+' · '+transitionSeconds+' s'):'Übergang ausgeschaltet · '+transitionNames[transitionMode];
+  const info=$('#transition-status');let message=transitionOn?(transitionMode===2?(window.letzT?.("Direkter Wechsel · am Titelende") ?? "Direkter Wechsel · am Titelende"):transitionNames[transitionMode]+' · '+transitionSeconds+' s'):(window.letzT?.("Übergang ausgeschaltet · ") ?? "Übergang ausgeschaltet · ")+transitionNames[transitionMode];
   if(overlap)message=`${transitionNames[overlap.mode]} ${overlap.from.id} → ${overlap.to.id} · ${overlap.length.toFixed(1)} s`;
-  else if(target&&seconds>0)message=`Deck ${source.id} → ${target.id} ab ${time(source.media.duration-seconds)}`;
+  else if(target&&seconds>0)message=("Deck " + String(source.id) + " → " + String(target.id) + (window.letzT?.(" ab ") ?? " ab ") + String(time(source.media.duration-seconds)) + "");
   if(info.textContent!==message)info.textContent=message;
   if(!source||!target||!seconds){clearTransitionTimer();return;}
   const remaining=source.media.duration-source.media.currentTime;
@@ -742,7 +745,7 @@ function syncProgram(){
   const canvas=$('#program-canvas');
   canvas.hidden=embeddedBEDJ||!next;
   $('#program-empty').hidden=!!next;
-  const label=next?`${next.file.type==='mp3'?'TITELBILD':'LIVE-VIDEO'} · DECK ${next.id} · ${next.file.name}`:'LIVE-VIDEO';
+  const label=next?`${next.file.type==='mp3'?(window.letzT?.("TITELBILD") ?? "TITELBILD"):'LIVE-VIDEO'} · DECK ${next.id} · ${next.file.name}`:'LIVE-VIDEO';
   if($('#program-label').textContent!==label)$('#program-label').textContent=label;
   if(embeddedBEDJ){nativeProgram();return;}
   if(changed||programFrameKind&&programFrameKind!==programVideo()||document.hidden||$('#dj').hidden)cancelProgramFrame();
@@ -791,22 +794,22 @@ function openTabPlayer(){
   if(embeddedBEDJ){nativeBEDJ.ready.then(b=>b.openPlayer('tab')).catch(e=>externalStatus(e.message));return;}
   if(tabWindow&&!tabWindow.closed){tabWindow.focus();return;}
   tabWindow=window.open('player.html','letz-tab-player');
-  if(!tabWindow)externalStatus('Tab wurde vom Browser blockiert. Pop-ups für dieses Projekt erlauben.');else externalStatus('');
+  if(!tabWindow)externalStatus((window.letzT?.("Tab wurde vom Browser blockiert. Pop-ups für dieses Projekt erlauben.") ?? "Tab wurde vom Browser blockiert. Pop-ups für dieses Projekt erlauben."));else externalStatus('');
 }
 $('#tab-player').addEventListener('click',openTabPlayer);
 function buildPipView(win){
-  const doc=win.document;doc.title='LETZ BEDJ · BETA_V0.7.1 – Bild in Bild';
+  const doc=win.document;doc.title=(window.letzT?.("LETZ BEDJ · BETA_V0.7.1 – Bild in Bild") ?? "LETZ BEDJ · BETA_V0.7.1 – Bild in Bild");
   const stylesheet=doc.createElement('link');stylesheet.rel='stylesheet';stylesheet.href=new URL('player.css',location.href).href;doc.head.append(stylesheet);
-  const wrapper=doc.createElement('main');wrapper.className='viewer';const canvas=doc.createElement('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Aktuell laufendes Video');
-  const empty=doc.createElement('p');empty.className='viewer-empty';empty.textContent='Kein Video aktiv';
-  const controls=doc.createElement('div');controls.className='viewer-controls';const label=doc.createElement('span');const full=doc.createElement('button');full.type='button';full.textContent='⛶ Vollbild im Tab';full.title='Browser erlauben kein echtes Vollbild in einem Always-on-top-PiP-Fenster';full.addEventListener('click',openTabPlayer);const badge=doc.createElement('span');badge.className='beta-badge';badge.textContent='BETA_V0.7.1';controls.append(badge,label,full);wrapper.append(canvas,empty,controls);doc.body.append(wrapper);
+  const wrapper=doc.createElement('main');wrapper.className='viewer';const canvas=doc.createElement('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(window.letzT?.("Aktuell laufendes Video") ?? "Aktuell laufendes Video"));
+  const empty=doc.createElement('p');empty.className='viewer-empty';empty.textContent=(window.letzT?.("Kein Video aktiv") ?? "Kein Video aktiv");
+  const controls=doc.createElement('div');controls.className='viewer-controls';const label=doc.createElement('span');const full=doc.createElement('button');full.type='button';full.textContent=(window.letzT?.("⛶ Vollbild im Tab") ?? "⛶ Vollbild im Tab");full.title=(window.letzT?.("Browser erlauben kein echtes Vollbild in einem Always-on-top-PiP-Fenster") ?? "Browser erlauben kein echtes Vollbild in einem Always-on-top-PiP-Fenster");full.addEventListener('click',openTabPlayer);const badge=doc.createElement('span');badge.className='beta-badge';badge.textContent='BETA_V0.7.1';controls.append(badge,label,full);wrapper.append(canvas,empty,controls);doc.body.append(wrapper);
   const detach=addExternalView({canvas,empty,label});win.addEventListener('pagehide',()=>{detach();pipWindow=null;},{once:true});
 }
 $('#pip-player').addEventListener('click',async()=>{
   if(embeddedBEDJ){nativeBEDJ.ready.then(b=>b.openPlayer('pip')).catch(e=>externalStatus(e.message));return;}
   if(pipWindow&&!pipWindow.closed){pipWindow.focus();return;}
-  if(!window.documentPictureInPicture){externalStatus('Bild in Bild benötigt einen Browser mit Document Picture-in-Picture (z. B. Chrome oder Edge). Tab-Player bleibt verfügbar.');return;}
-  try{pipWindow=await window.documentPictureInPicture.requestWindow({width:640,height:400});buildPipView(pipWindow);externalStatus('');}catch(e){externalStatus('Bild in Bild konnte nicht geöffnet werden: '+e.message);}
+  if(!window.documentPictureInPicture){externalStatus((window.letzT?.("Bild in Bild benötigt einen Browser mit Document Picture-in-Picture (z. B. Chrome oder Edge). Tab-Player bleibt verfügbar.") ?? "Bild in Bild benötigt einen Browser mit Document Picture-in-Picture (z. B. Chrome oder Edge). Tab-Player bleibt verfügbar."));return;}
+  try{pipWindow=await window.documentPictureInPicture.requestWindow({width:640,height:400});buildPipView(pipWindow);externalStatus('');}catch(e){externalStatus((window.letzT?.("Bild in Bild konnte nicht geöffnet werden: ") ?? "Bild in Bild konnte nicht geöffnet werden: ")+e.message);}
 });
 window.addEventListener('pagehide',()=>{pipWindow?.close();tabWindow?.close();for(const d of Object.values(decks))d.releaseMedia();});
 
@@ -829,7 +832,7 @@ $('#library-clear').addEventListener('click',()=>{
   library.length=0;
   $('#library').replaceChildren();
   updateLibrary();
-  status('Medienbibliothek geleert.');
+  status((window.letzT?.("Medienbibliothek geleert.") ?? "Medienbibliothek geleert."));
 });
 async function importMedia(mode){
   const buttons=[$('#files'),$('#folder'),$('#ffmpeg')];buttons.forEach(b=>b.disabled=true);
@@ -844,7 +847,7 @@ async function importMedia(mode){
       renderLibrary(batch);
       if(offset+batchSize<files.length)await new Promise(resolve=>setTimeout(resolve,0));
     }
-    status(`${files.length} Datei(en) hinzugefügt · ${library.length} insgesamt.`);
+    status(("" + String(files.length) + (window.letzT?.(" Datei(en) hinzugefügt · ") ?? " Datei(en) hinzugefügt · ") + String(library.length) + (window.letzT?.(" insgesamt.") ?? " insgesamt.")));
   }
   catch(e){status(e.message);}finally{buttons.forEach(b=>b.disabled=false);restorePlayback();}
 }
@@ -853,10 +856,33 @@ $('#header-hide').addEventListener('click',()=>setHeaderHidden(true));$('#header
 $('#files').addEventListener('click',()=>importMedia('files'));$('#folder').addEventListener('click',()=>importMedia('folder'));
 $('#ffmpeg').addEventListener('click',async()=>{
   const buttons=[$('#files'),$('#folder'),$('#ffmpeg')];buttons.forEach(b=>b.disabled=true);
-  try{const r=await api('ffmpeg',{});ffReady=!!r.ffmpeg;status(ffReady?`FFmpeg: ${r.ffmpeg}`:'FFmpeg-Auswahl abgebrochen.');if(ffReady)for(const d of Object.values(decks))if(d.file){d.requestAnalysis();}}
+  try{const r=await api('ffmpeg',{});ffReady=!!r.ffmpeg;status(ffReady?`FFmpeg: ${r.ffmpeg}`:(window.letzT?.("FFmpeg-Auswahl abgebrochen.") ?? "FFmpeg-Auswahl abgebrochen."));if(ffReady)for(const d of Object.values(decks))if(d.file){d.requestAnalysis();}}
   catch(e){status(e.message);}finally{buttons.forEach(b=>b.disabled=false);restorePlayback();}
 });
 for(const b of document.querySelectorAll('.nav'))b.addEventListener('click',()=>{for(const n of document.querySelectorAll('.nav')){const active=n===b;n.classList.toggle('active',active);n.setAttribute('aria-pressed',String(active));}for(const id of ['dj','movie'])document.getElementById(id).hidden=id!==b.dataset.page;syncProgram();if(programSource?.file?.type==='mp3'&&!$('#dj').hidden)drawProgram();});
-api('status').then(r=>{$('#cpu').textContent=`${r.cpu} CPU-Threads · ${r.workers} Rechen-Worker`;ffReady=!!r.ffmpeg;if(!ffReady)status('Für Waveformen zuerst den FFmpeg-Ordner oben rechts auswählen.');else for(const d of Object.values(decks))if(d.file)d.requestAnalysis();}).catch(e=>status(e.message));
+api('status').then(r=>{$('#cpu').textContent=("" + String(r.cpu) + (window.letzT?.(" CPU-Threads · ") ?? " CPU-Threads · ") + String(r.workers) + (window.letzT?.(" Rechen-Worker") ?? " Rechen-Worker"));ffReady=!!r.ffmpeg;if(!ffReady)status((window.letzT?.("Für Waveformen zuerst den FFmpeg-Ordner oben rechts auswählen.") ?? "Für Waveformen zuerst den FFmpeg-Ordner oben rechts auswählen."));else for(const d of Object.values(decks))if(d.file)d.requestAnalysis();}).catch(e=>status(e.message));
 
+window.letzDropTarget=(x,y)=>{
+  const el=document.elementFromPoint(x,y); if(!el)return null;
+  const deck=el.closest('.deck'); if(deck)return {kind:'deck',deck:deck.dataset.deck};
+  if(el.closest('.playlist')){const row=el.closest('tr[data-entry]');const rect=row?.getBoundingClientRect();return {kind:'playlist',entry:row?.dataset.entry||null,after:rect?y>rect.top+rect.height/2:false};}
+  if(el.closest('.library'))return {kind:'library'};
+  return null;
+};
+window.letzImportDropped=(records,target)=>{
+  if(!target||!records.length)return;
+  const added=[], files=[];
+  for(const record of records){let file=library.find(x=>x.key===record.key);if(!file){file=record;library.push(file);added.push(file);}files.push(file);}
+  if(added.length)renderLibrary(added);
+  if(target.kind==='playlist'){
+    const row=playlist.find(e=>e.id===target.entry);const before=row?(target.after?playlist[playlist.indexOf(row)+1]:row):null;
+    for(const file of files)addPlaylist(file,before,true);
+    finishPlaylistBatch();
+  }else if(target.kind==='deck'){
+    const first=addPlaylist(files[0],null,true);for(const file of files.slice(1))addPlaylist(file,null,true);
+    startPlaylist(first,target.deck);
+    pumpMetadata();
+  }
+  status(("" + String(files.length) + (window.letzT?.(" Datei(en) hinzugefügt · ") ?? " Datei(en) hinzugefügt · ") + String(library.length) + (window.letzT?.(" insgesamt.") ?? " insgesamt.")));
+};
 initializeNativeGeometry();

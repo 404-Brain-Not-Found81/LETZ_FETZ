@@ -5,7 +5,9 @@ import os
 
 APP_NAME = "LETZ_FETZ"
 APP_TITLE = "LETZ_FETZ · Bildwerkstatt"
-VERSION = "1.12.2"
+VERSION = "1.13.0"
+# Set mode identifiers here when a new tool is introduced in a release.
+NEW_MODES = frozenset()
 BEDJ_BADGE = "BETA_V0.7.1"
 OUTPUT_DIR_NAME = "LETZ_FETZ_DONE"
 

@@ -1,5 +1,6 @@
 """Dialoge im Metall-Design: Ordner-/Bildauswahl, LETZ_FETZ_DONE, Meldungen, Auflösung."""
 from __future__ import annotations
+from .language import tr
 
 import os
 
@@ -27,7 +28,7 @@ class FolderPicker(MetalDialog):
     """Zum Ordner navigieren, dann einzelne Bilder ODER den ganzen Ordner übernehmen."""
 
     def __init__(self, parent: QWidget, mode: str, start_dir: str):
-        super().__init__(parent, "ORDNER / BILDER WÄHLEN")
+        super().__init__(parent, tr('ORDNER / BILDER WÄHLEN'))
         self.resize(1080, 680)
         self.setMinimumSize(760, 480)
         self.result_folder: str | None = None
@@ -40,12 +41,12 @@ class FolderPicker(MetalDialog):
 
         nav = QHBoxLayout()
         nav.setSpacing(6)
-        self.btn_up = MetalButton("HOCH", "up", height=36, font_px=12)
-        self.btn_home = MetalButton("START", "home", height=36, font_px=12)
-        self.btn_pics = MetalButton("BILDER", "images", height=36, font_px=12)
+        self.btn_up = MetalButton(tr('HOCH'), "up", height=36, font_px=12)
+        self.btn_home = MetalButton(tr('START'), "home", height=36, font_px=12)
+        self.btn_pics = MetalButton(tr('BILDER'), "images", height=36, font_px=12)
         self.btn_desk = MetalButton("DESKTOP", "desktop", height=36, font_px=12)
         self.path_edit = QLineEdit()
-        self.path_edit.setPlaceholderText("Pfad eingeben und Enter drücken")
+        self.path_edit.setPlaceholderText(tr('Pfad eingeben und Enter drücken'))
         self.path_edit.setFixedHeight(36)
         for b in (self.btn_up, self.btn_home, self.btn_pics, self.btn_desk):
             nav.addWidget(b)
@@ -79,12 +80,12 @@ class FolderPicker(MetalDialog):
         left = QWidget()
         lv = QVBoxLayout(left)
         lv.setContentsMargins(0, 0, 0, 0)
-        lv.addWidget(SectionLabel("ORDNER"))
+        lv.addWidget(SectionLabel(tr('ORDNER')))
         lv.addWidget(self.tree)
         right = QWidget()
         rv = QVBoxLayout(right)
         rv.setContentsMargins(0, 0, 0, 0)
-        rv.addWidget(SectionLabel("BILDER IM ORDNER  ·  STRG/UMSCHALT FÜR MEHRFACHAUSWAHL"))
+        rv.addWidget(SectionLabel(tr('BILDER IM ORDNER  ·  STRG/UMSCHALT FÜR MEHRFACHAUSWAHL')))
         rv.addWidget(self.files)
         split = QSplitter(Qt.Orientation.Horizontal)
         split.addWidget(left)
@@ -96,9 +97,9 @@ class FolderPicker(MetalDialog):
         bottom = QHBoxLayout()
         self.info = _label("", 13, Col.TEXT_DIM)
         bottom.addWidget(self.info, 1)
-        self.btn_cancel = MetalButton("ABBRECHEN", "cancel", height=42)
-        self.btn_files = MetalButton("AUSWAHL ÜBERNEHMEN", "images", height=42, min_width=230)
-        self.btn_folder = MetalButton("GANZEN ORDNER ÜBERNEHMEN", "folder_ok", variant="primary", height=42)
+        self.btn_cancel = MetalButton(tr('ABBRECHEN'), "cancel", height=42)
+        self.btn_files = MetalButton(tr('AUSWAHL ÜBERNEHMEN'), "images", height=42, min_width=230)
+        self.btn_folder = MetalButton(tr('GANZEN ORDNER ÜBERNEHMEN'), "folder_ok", variant="primary", height=42)
         for b in (self.btn_cancel, self.btn_files, self.btn_folder):
             bottom.addWidget(b)
         lay.addLayout(bottom)
@@ -141,9 +142,9 @@ class FolderPicker(MetalDialog):
     def _update_info(self) -> None:
         n = self.file_model.rowCount(self.files.rootIndex())
         sel = len(self._selected_files())
-        self.info.setText(f"{n} Bild(er) im Ordner  ·  {sel} markiert")
+        self.info.setText((f'{n}' + tr(' Bild(er) im Ordner  ·  ') + f'{sel}' + tr(' markiert')))
         self.btn_files.setEnabled(sel > 0)
-        self.btn_files.setText(f"AUSWAHL ÜBERNEHMEN ({sel})" if sel else "AUSWAHL ÜBERNEHMEN")
+        self.btn_files.setText((tr('AUSWAHL ÜBERNEHMEN (') + f'{sel}' + ')') if sel else tr('AUSWAHL ÜBERNEHMEN'))
 
     def _take_files(self) -> None:
         sel = self._selected_files()
@@ -192,25 +193,24 @@ class DoneDialog(MetalDialog):
         plate = Plate()
         pv = QVBoxLayout(plate)
         pv.setContentsMargins(18, 8, 18, 12)
-        pv.addWidget(_Headline("LETZ_FETZ_DONE" if complete else "ABGEBROCHEN", 38))
+        pv.addWidget(_Headline("LETZ_FETZ_DONE" if complete else tr('ABGEBROCHEN'), 38))
         lay.addWidget(plate)
 
         grid = QGridLayout()
         grid.setHorizontalSpacing(18)
         grid.setVerticalSpacing(6)
         rows = [
-            ("BEARBEITET", f'{summary["done"]} von {summary["total"]} Bildern'),
-            ("FEHLER", str(summary["failed"])),
-            ("GRÖSSE", f'{format_bytes(summary["in_bytes"])}  →  {format_bytes(summary["out_bytes"])}'
+            (tr('BEARBEITET'), (f"{summary['done']}" + tr(' von ') + f"{summary['total']}" + tr(' Bildern'))),
+            (tr('FEHLER'), str(summary["failed"])),
+            (tr('GRÖSSE'), f'{format_bytes(summary["in_bytes"])}  →  {format_bytes(summary["out_bytes"])}'
                        f'   ({_pct(summary["saved_pct"])})'),
         ]
         if mode != C.MODE_CONVERT:
-            rows.append(("ZIEL ERREICHT", f'{summary["reached"]} Bild(er)  ·  Qualitätsschutz aktiv: '
-                                          f'{summary["guard_limited"]}'))
+            rows.append((tr('ZIEL ERREICHT'), (f"{summary['reached']}" + tr(' Bild(er)  ·  Qualitätsschutz aktiv: ') + f"{summary['guard_limited']}")))
             if summary["min_ssim"] is not None:
-                rows.append(("MIN. QUALITÄT", f'SSIM {summary["min_ssim"]:.4f}'.replace(".", ",")
-                                              + f'  (Schutzgrenze {C.SSIM_GUARD:.2f})'.replace(".", ",")))
-        rows += [("DAUER", format_duration(seconds)), ("ARCHIV", QDir.toNativeSeparators(out_dir))]
+                rows.append((tr('MIN. QUALITÄT'), f'SSIM {summary["min_ssim"]:.4f}'.replace(".", ",")
+                                              + (tr('  (Schutzgrenze ') + f'{C.SSIM_GUARD:.2f}' + ')').replace(".", ",")))
+        rows += [(tr('DAUER'), format_duration(seconds)), (tr('ARCHIV'), QDir.toNativeSeparators(out_dir))]
         for r, (k, v) in enumerate(rows):
             grid.addWidget(_label(k, 12, Col.TEXT_DIM, True), r, 0, Qt.AlignmentFlag.AlignTop)
             val = _label(v, 14, Col.TEXT)
@@ -221,7 +221,7 @@ class DoneDialog(MetalDialog):
         lay.addLayout(grid)
 
         if summary["errors"]:
-            lay.addWidget(SectionLabel("FEHLERHAFTE DATEIEN"))
+            lay.addWidget(SectionLabel(tr('FEHLERHAFTE DATEIEN')))
             box = QPlainTextEdit("\n".join(f"{n}: {e}" for n, e in summary["errors"]))
             box.setReadOnly(True)
             lay.addWidget(box, 1)
@@ -230,8 +230,8 @@ class DoneDialog(MetalDialog):
 
         btns = QHBoxLayout()
         btns.addStretch(1)
-        self.btn_close2 = MetalButton("SCHLIESSEN", "close", height=46)
-        self.btn_archive = MetalButton("ARCHIV", "archive", variant="primary", height=46, min_width=170,
+        self.btn_close2 = MetalButton(tr('SCHLIESSEN'), "close", height=46)
+        self.btn_archive = MetalButton(tr('ARCHIV'), "archive", variant="primary", height=46, min_width=170,
                                        font_px=16, icon_size=20)
         btns.addWidget(self.btn_close2)
         btns.addWidget(self.btn_archive)
@@ -280,15 +280,14 @@ class ResolutionDialog(MetalDialog):
     """Auswahl der Auflösung der Ansicht; gilt nach dem Neustart für alle Fenster."""
 
     def __init__(self, parent: QWidget, current: tuple[int, int] | None):
-        super().__init__(parent, "AUFLÖSUNG")
+        super().__init__(parent, tr('AUFLÖSUNG'))
         self.selected = current
         self.resize(640, 470)
         lay = QVBoxLayout(self.body)
         lay.setContentsMargins(20, 18, 20, 16)
         lay.setSpacing(12)
-        lay.addWidget(SectionLabel("AUFLÖSUNG DER ANSICHT"))
-        info = _label("Fenster, Schrift, Buttons und alle Dialoge werden im gleichen Verhältnis "
-                      "skaliert. Die Auswahl wird gespeichert und beim nächsten Start wieder verwendet.",
+        lay.addWidget(SectionLabel(tr('AUFLÖSUNG DER ANSICHT')))
+        info = _label(tr('Fenster, Schrift, Buttons und alle Dialoge werden im gleichen Verhältnis skaliert. Die Auswahl wird gespeichert und beim nächsten Start wieder verwendet.'),
                       13, Col.TEXT_DIM)
         info.setWordWrap(True)
         lay.addWidget(info)
@@ -305,13 +304,13 @@ class ResolutionDialog(MetalDialog):
             if option == current:
                 button.setChecked(True)
         lay.addLayout(grid)
-        self.current_label = _label(f"AKTUELL: {display.label(current)}", 12, Col.ORANGE, True)
+        self.current_label = _label((tr('AKTUELL: ') + f'{display.label(current)}'), 12, Col.ORANGE, True)
         lay.addWidget(self.current_label)
         lay.addStretch(1)
         row = QHBoxLayout()
         row.addStretch(1)
-        self.btn_apply = MetalButton("ÜBERNEHMEN", "ok", variant="primary", height=42, min_width=150)
-        cancel = MetalButton("ABBRECHEN", "back", height=42, min_width=150)
+        self.btn_apply = MetalButton(tr('ÜBERNEHMEN'), "ok", variant="primary", height=42, min_width=150)
+        cancel = MetalButton(tr('ABBRECHEN'), "back", height=42, min_width=150)
         row.addWidget(self.btn_apply)
         row.addWidget(cancel)
         lay.addLayout(row)

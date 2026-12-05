@@ -1,5 +1,6 @@
 """LF_SHORTPROMPTS, native Werkzeugseite im LETZ_FETZ-Metalldesign."""
 from __future__ import annotations
+from .language import tr
 
 from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QGuiApplication, QFont
@@ -32,40 +33,40 @@ def button(text, icon, *, variant="metal"):
 
 class AddDialog(MetalDialog):
     def __init__(self, parent, names, selected):
-        super().__init__(parent, "KURZPROMPT HINZUFÜGEN")
+        super().__init__(parent, tr('KURZPROMPT HINZUFÜGEN'))
         self.resize(620, 480)
         self.setMinimumSize(500, 400)
         self.payload = None
         layout = QVBoxLayout(self.body)
         layout.setContentsMargins(18, 14, 18, 14)
-        layout.addWidget(SectionLabel("KATEGORIE"))
+        layout.addWidget(SectionLabel(tr('KATEGORIE')))
         self.category = QComboBox()
         self.category.setStyleSheet("QComboBox {background:#0c0c0e;color:#ece7dd;border:1px solid #3a3a40;padding:7px;} QComboBox QAbstractItemView {background:#151518;color:#ece7dd;}")
         for name in names:
             self.category.addItem(name, name)
-        self.category.addItem("+ Neue Kategorie hinzufügen", None)
+        self.category.addItem(tr('+ Neue Kategorie hinzufügen'), None)
         if selected in names:
             self.category.setCurrentIndex(names.index(selected))
         layout.addWidget(self.category)
         self.new_category = QLineEdit()
         self.new_category.setMaxLength(200)
-        self.new_category.setPlaceholderText("Name der neuen Kategorie")
+        self.new_category.setPlaceholderText(tr('Name der neuen Kategorie'))
         layout.addWidget(self.new_category)
-        layout.addWidget(SectionLabel("KURZPROMPT"))
+        layout.addWidget(SectionLabel(tr('KURZPROMPT')))
         self.prompt = QLineEdit()
         self.prompt.setMaxLength(300)
         self.prompt.setPlaceholderText("/meinprompt")
         layout.addWidget(self.prompt)
-        layout.addWidget(SectionLabel("BESCHREIBUNG"))
+        layout.addWidget(SectionLabel(tr('BESCHREIBUNG')))
         self.description = QPlainTextEdit()
-        self.description.setPlaceholderText("Was macht dieser Kurzprompt?")
+        self.description.setPlaceholderText(tr('Was macht dieser Kurzprompt?'))
         layout.addWidget(self.description, 1)
         self.error = label("", Col.ORANGE)
         layout.addWidget(self.error)
         actions = QHBoxLayout()
         actions.addStretch(1)
-        cancel = button("ABBRECHEN", "back")
-        save = button("SPEICHERN", "ok", variant="primary")
+        cancel = button(tr('ABBRECHEN'), "back")
+        save = button(tr('SPEICHERN'), "ok", variant="primary")
         actions.addWidget(cancel)
         actions.addWidget(save)
         layout.addLayout(actions)
@@ -106,9 +107,9 @@ class ShortpromptsPage(QWidget):
         top = Plate()
         row = QHBoxLayout(top)
         row.setContentsMargins(16, 10, 16, 12)
-        menu = button("MENÜ", "back")
+        menu = button(tr('MENÜ'), "back")
         row.addWidget(menu)
-        row.addWidget(label("LF_SHORTPROMPTS", Col.ORANGE, 23), 1)
+        row.addWidget(label("SHORTPROMPTS", Col.ORANGE, 23), 1)
         self.total = label("", Col.STEEL)
         row.addWidget(self.total)
         layout.addWidget(top)
@@ -117,17 +118,17 @@ class ShortpromptsPage(QWidget):
         tools = QVBoxLayout(toolbar)
         tools.setContentsMargins(15, 9, 15, 12)
         search_row = QHBoxLayout()
-        search_row.addWidget(SectionLabel("SUCHE"))
+        search_row.addWidget(SectionLabel(tr('SUCHE')))
         self.search_edit = QLineEdit()
-        self.search_edit.setPlaceholderText("Prompt, Beschreibung oder Kategorie suchen …")
+        self.search_edit.setPlaceholderText(tr('Prompt, Beschreibung oder Kategorie suchen …'))
         search_row.addWidget(self.search_edit, 1)
-        self.reset = button("LEEREN", "cancel")
+        self.reset = button(tr('LEEREN'), "cancel")
         search_row.addWidget(self.reset)
         tools.addLayout(search_row)
         actions = QHBoxLayout()
-        self.add = button("PROMPT HINZUFÜGEN", "add", variant="primary")
-        self.expand = button("ALLE ÖFFNEN", "down")
-        self.collapse = button("ALLE SCHLIESSEN", "up")
+        self.add = button(tr('PROMPT HINZUFÜGEN'), "add", variant="primary")
+        self.expand = button(tr('ALLE ÖFFNEN'), "down")
+        self.collapse = button(tr('ALLE SCHLIESSEN'), "up")
         for item in (self.add, self.expand, self.collapse):
             actions.addWidget(item)
         actions.addStretch(1)
@@ -138,7 +139,7 @@ class ShortpromptsPage(QWidget):
         left = Plate(rivets=False)
         ls = QVBoxLayout(left)
         ls.setContentsMargins(12, 10, 12, 12)
-        ls.addWidget(SectionLabel("THEMENGEBIETE"))
+        ls.addWidget(SectionLabel(tr('THEMENGEBIETE')))
         self.count = label("", Col.STEEL)
         ls.addWidget(self.count)
         self.tree = QTreeWidget()
@@ -151,34 +152,34 @@ class ShortpromptsPage(QWidget):
         self.tree.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.tree.setStyleSheet("QTreeWidget::item {height:29px;} QTreeWidget::item:selected {background:#663819;color:#ffffff;}")
         ls.addWidget(self.tree, 1)
-        self.delete_category = button("KATEGORIE LÖSCHEN", "close", variant="danger")
+        self.delete_category = button(tr('KATEGORIE LÖSCHEN'), "close", variant="danger")
         ls.addWidget(self.delete_category)
         splitter.addWidget(left)
 
         right = Plate(rivets=False)
         rs = QVBoxLayout(right)
         rs.setContentsMargins(12, 10, 12, 12)
-        rs.addWidget(SectionLabel("KURZPROMPT / BESCHREIBUNG"))
+        rs.addWidget(SectionLabel(tr('KURZPROMPT / BESCHREIBUNG')))
         self.command = QLineEdit()
         self.command.setReadOnly(True)
-        self.command.setPlaceholderText("Kurzprompt auswählen")
+        self.command.setPlaceholderText(tr('Kurzprompt auswählen'))
         rs.addWidget(self.command)
         self.description = QPlainTextEdit()
         self.description.setReadOnly(True)
-        self.description.setPlaceholderText("Vollständige Beschreibung des ausgewählten Kurzprompts")
+        self.description.setPlaceholderText(tr('Vollständige Beschreibung des ausgewählten Kurzprompts'))
         rs.addWidget(self.description, 1)
         detail = QHBoxLayout()
-        self.copy = button("KOPIEREN", "copy")
-        self.delete_prompt = button("LÖSCHEN", "close", variant="danger")
+        self.copy = button(tr('KOPIEREN'), "copy")
+        self.delete_prompt = button(tr('LÖSCHEN'), "close", variant="danger")
         detail.addWidget(self.copy)
         detail.addWidget(self.delete_prompt)
         rs.addLayout(detail)
-        rs.addWidget(SectionLabel("PROMPTGENERATOR"))
-        rs.addWidget(label("Kurzprompts kombinieren und mit eigenen Anweisungen ergänzen.", Col.TEXT_DIM, 12))
+        rs.addWidget(SectionLabel(tr('PROMPTGENERATOR')))
+        rs.addWidget(label(tr('Kurzprompts kombinieren und mit eigenen Anweisungen ergänzen.'), Col.TEXT_DIM, 12))
         self.generator = QPlainTextEdit()
-        self.generator.setPlaceholderText("Kopierte Prompts hier einfügen …")
+        self.generator.setPlaceholderText(tr('Kopierte Prompts hier einfügen …'))
         rs.addWidget(self.generator, 2)
-        self.generator_copy = button("VOLLSTÄNDIGEN PROMPT KOPIEREN", "copy", variant="primary")
+        self.generator_copy = button(tr('VOLLSTÄNDIGEN PROMPT KOPIEREN'), "copy", variant="primary")
         rs.addWidget(self.generator_copy)
         splitter.addWidget(right)
         splitter.setStretchFactor(0, 5)
@@ -222,14 +223,14 @@ class ShortpromptsPage(QWidget):
         try:
             self.data = directory.load()
             self.loaded = True
-            self.status.setText("BEREIT · ÄNDERUNGEN WERDEN DIREKT IN DER JSON-PROJEKTDATEI GESPEICHERT")
+            self.status.setText(tr('BEREIT · ÄNDERUNGEN WERDEN DIREKT IN DER JSON-PROJEKTDATEI GESPEICHERT'))
         except ERRORS as exc:
             self.data = []
             self.loaded = False
-            self.status.setText(f"DATEIFEHLER – BEARBEITUNG GESPERRT: {exc}")
+            self.status.setText((tr('DATEIFEHLER – BEARBEITUNG GESPERRT: ') + f'{exc}'))
         self.search_edit.setEnabled(self.loaded)
         self.add.setEnabled(self.loaded)
-        self.total.setText(f'{sum(len(g["prompts"]) for g in self.data)} KURZPROMPTS  ·  {len(self.data)} KATEGORIEN')
+        self.total.setText((f"{sum((len(g['prompts']) for g in self.data))}" + tr(' KURZPROMPTS  ·  ') + f'{len(self.data)}' + tr(' KATEGORIEN')))
         self.render(keep=keep)
 
     def search_changed(self, *_):
@@ -284,7 +285,7 @@ class ShortpromptsPage(QWidget):
         finally:
             self.tree.setUpdatesEnabled(True)
             self._building = False
-        self.count.setText(f"{total} KURZPROMPTS · {len(results)} KATEGORIEN" if results else "KEINE KURZPROMPTS GEFUNDEN")
+        self.count.setText((f'{total}' + tr(' KURZPROMPTS · ') + f'{len(results)}' + tr(' KATEGORIEN')) if results else tr('KEINE KURZPROMPTS GEFUNDEN'))
         self.selection_changed()
         self.sync_controls()
 
@@ -336,13 +337,13 @@ class ShortpromptsPage(QWidget):
         _, text = self.selected()
         if text:
             QGuiApplication.clipboard().setText(text)
-            self.status.setText(f"{text} KOPIERT")
+            self.status.setText((f'{text}' + tr(' KOPIERT')))
 
     def copy_generator(self):
         text = self.generator.toPlainText()
         if text:
             QGuiApplication.clipboard().setText(text)
-            self.status.setText("VOLLSTÄNDIGER PROMPT KOPIERT")
+            self.status.setText(tr('VOLLSTÄNDIGER PROMPT KOPIERT'))
 
     def add_prompt(self):
         if not self.loaded:
@@ -362,7 +363,7 @@ class ShortpromptsPage(QWidget):
                         self.tree.setCurrentItem(item)
                         self.tree.scrollToItem(item)
                         break
-                self.status.setText("PROMPT DAUERHAFT GESPEICHERT")
+                self.status.setText(tr('PROMPT DAUERHAFT GESPEICHERT'))
         else:
             self.render(keep=keep)
 
@@ -371,10 +372,10 @@ class ShortpromptsPage(QWidget):
         if not self.loaded or name is None or (not category and prompt is None):
             return
         group = next(g for g in self.data if g["name"] == name)
-        message = (f'„{name}“ und alle {len(group["prompts"])} enthaltenen Prompts dauerhaft löschen?'
-                   if category else f'„{prompt}“ aus „{name}“ dauerhaft löschen?')
-        confirm = MessageDialog(self, "ENDGÜLTIG LÖSCHEN?", message,
-                                [("ABBRECHEN", "back", False), ("LÖSCHEN", "close", True)])
+        message = (('„' + f'{name}' + tr('“ und alle ') + f"{len(group['prompts'])}" + tr(' enthaltenen Prompts dauerhaft löschen?'))
+                   if category else ('„' + f'{prompt}' + tr('“ aus „') + f'{name}' + tr('“ dauerhaft löschen?')))
+        confirm = MessageDialog(self, tr('ENDGÜLTIG LÖSCHEN?'), message,
+                                [(tr('ABBRECHEN'), "back", False), (tr('LÖSCHEN'), "close", True)])
         confirm.exec()
         if confirm.choice != 1:
             return
@@ -385,8 +386,8 @@ class ShortpromptsPage(QWidget):
         try:
             directory.commit(payload)
         except ERRORS as exc:
-            MessageDialog(self, "LÖSCHEN FEHLGESCHLAGEN", str(exc)).exec()
+            MessageDialog(self, tr('LÖSCHEN FEHLGESCHLAGEN'), str(exc)).exec()
             return
         self.reload(keep=keep)
         if self.loaded:
-            self.status.setText("KATEGORIE UND INHALT DAUERHAFT GELÖSCHT" if category else "PROMPT DAUERHAFT GELÖSCHT")
+            self.status.setText(tr('KATEGORIE UND INHALT DAUERHAFT GELÖSCHT') if category else tr('PROMPT DAUERHAFT GELÖSCHT'))

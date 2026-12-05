@@ -1,5 +1,6 @@
 """PROMPT GENERATOR: Kategorien-Karteikarten und bearbeitbare Promptliste im Metalldesign."""
 from __future__ import annotations
+from .language import tr
 
 from PySide6.QtCore import Qt, Signal, QTimer
 from PySide6.QtGui import QGuiApplication, QFont
@@ -26,12 +27,12 @@ def _label(value: str, *, size: int = 13, color=Col.TEXT, bold: bool = False) ->
 
 class NewCategoryDialog(MetalDialog):
     def __init__(self, parent: QWidget):
-        super().__init__(parent, "KATEGORIE ANLEGEN")
+        super().__init__(parent, tr('KATEGORIE ANLEGEN'))
         self.resize(560, 225)
         layout = QVBoxLayout(self.body)
         layout.setContentsMargins(18, 18, 18, 18)
         layout.setSpacing(12)
-        layout.addWidget(_label("NAME DER NEUEN KATEGORIE", color=Col.ORANGE, bold=True))
+        layout.addWidget(_label(tr('NAME DER NEUEN KATEGORIE'), color=Col.ORANGE, bold=True))
         self.name_edit = QLineEdit()
         self.name_edit.setPlaceholderText("Kategoriename")
         self.name_edit.setFixedHeight(40)
@@ -39,8 +40,8 @@ class NewCategoryDialog(MetalDialog):
         layout.addStretch(1)
         actions = QHBoxLayout()
         actions.addStretch(1)
-        self.cancel_button = MetalButton("ABBRECHEN", "back", height=40)
-        self.add_button = MetalButton("ANLEGEN", "add", height=40, variant="primary")
+        self.cancel_button = MetalButton(tr('ABBRECHEN'), "back", height=40)
+        self.add_button = MetalButton(tr('ANLEGEN'), "add", height=40, variant="primary")
         actions.addWidget(self.cancel_button)
         actions.addWidget(self.add_button)
         layout.addLayout(actions)
@@ -50,20 +51,20 @@ class NewCategoryDialog(MetalDialog):
 
     def _submit(self) -> None:
         if not self.name_edit.text().strip():
-            MessageDialog(self, "HINWEIS", "Bitte einen Kategorienamen eingeben.").exec()
+            MessageDialog(self, tr('HINWEIS'), tr('Bitte einen Kategorienamen eingeben.')).exec()
             return
         self.accept()
 
 
 class NewPromptDialog(MetalDialog):
     def __init__(self, parent: QWidget, names: list[str], selected: str | None = None):
-        super().__init__(parent, "PROMPT HINZUFÜGEN")
+        super().__init__(parent, tr('PROMPT HINZUFÜGEN'))
         self.resize(840, 660)
         self.setMinimumSize(560, 460)
         layout = QVBoxLayout(self.body)
         layout.setContentsMargins(18, 16, 18, 16)
         layout.setSpacing(9)
-        layout.addWidget(_label("KATEGORIE", color=Col.ORANGE, bold=True))
+        layout.addWidget(_label(tr('KATEGORIE'), color=Col.ORANGE, bold=True))
         self.category_box = QComboBox()
         self.category_box.setStyleSheet("""
             QComboBox { background: #0c0c0e; color: #ece7dd; border: 1px solid #3a3a40;
@@ -77,20 +78,20 @@ class NewPromptDialog(MetalDialog):
             self.category_box.setCurrentText(selected)
         self.category_box.setFixedHeight(40)
         layout.addWidget(self.category_box)
-        layout.addWidget(_label("PROMPT (EIN- ODER MEHRZEILIG, OHNE ZEICHENLIMIT)", color=Col.ORANGE, bold=True))
+        layout.addWidget(_label(tr('PROMPT (EIN- ODER MEHRZEILIG, OHNE ZEICHENLIMIT)'), color=Col.ORANGE, bold=True))
         self.prompt_edit = QPlainTextEdit()
-        self.prompt_edit.setPlaceholderText("/meinprompt oder mehrzeilige Anweisung …")
+        self.prompt_edit.setPlaceholderText(tr('/meinprompt oder mehrzeilige Anweisung …'))
         self.prompt_edit.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         layout.addWidget(self.prompt_edit, 3)
-        layout.addWidget(_label("BESCHREIBUNG", color=Col.ORANGE, bold=True))
+        layout.addWidget(_label(tr('BESCHREIBUNG'), color=Col.ORANGE, bold=True))
         self.description_edit = QPlainTextEdit()
-        self.description_edit.setPlaceholderText("Beschreibung (optional)")
+        self.description_edit.setPlaceholderText(tr('Beschreibung (optional)'))
         self.description_edit.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         layout.addWidget(self.description_edit, 2)
         actions = QHBoxLayout()
         actions.addStretch(1)
-        self.cancel_button = MetalButton("ABBRECHEN", "back", height=42)
-        self.add_button = MetalButton("PROMPT SPEICHERN", "add", height=42, variant="primary")
+        self.cancel_button = MetalButton(tr('ABBRECHEN'), "back", height=42)
+        self.add_button = MetalButton(tr('PROMPT SPEICHERN'), "add", height=42, variant="primary")
         actions.addWidget(self.cancel_button)
         actions.addWidget(self.add_button)
         layout.addLayout(actions)
@@ -99,7 +100,7 @@ class NewPromptDialog(MetalDialog):
 
     def _submit(self) -> None:
         if not self.prompt_edit.toPlainText().strip():
-            MessageDialog(self, "HINWEIS", "Bitte einen Prompt eingeben.").exec()
+            MessageDialog(self, tr('HINWEIS'), tr('Bitte einen Prompt eingeben.')).exec()
             return
         self.accept()
 
@@ -108,7 +109,7 @@ class PromptWriterDialog(MetalDialog):
     """Nicht-modaler Editor: die Promptliste bleibt für HINZUFÜGEN bedienbar."""
 
     def __init__(self, parent: QWidget):
-        super().__init__(parent, "PROMPT SCHREIBEN")
+        super().__init__(parent, tr('PROMPT SCHREIBEN'))
         self.setModal(False)
         self.setWindowModality(Qt.WindowModality.NonModal)
         self.resize(820, 610)
@@ -116,11 +117,11 @@ class PromptWriterDialog(MetalDialog):
         layout = QVBoxLayout(self.body)
         layout.setContentsMargins(18, 16, 18, 16)
         layout.setSpacing(12)
-        layout.addWidget(_label("PROMPT SCHREIBEN", size=19, color=Col.ORANGE, bold=True))
-        layout.addWidget(_label("Mit HINZUFÜGEN einen Prompt exakt an der aktuellen Cursorposition einsetzen.",
+        layout.addWidget(_label(tr('PROMPT SCHREIBEN'), size=19, color=Col.ORANGE, bold=True))
+        layout.addWidget(_label(tr('Mit HINZUFÜGEN einen Prompt exakt an der aktuellen Cursorposition einsetzen.'),
                                 color=Col.TEXT_DIM))
         self.editor = QPlainTextEdit()
-        self.editor.setPlaceholderText("Prompt hier schreiben oder mit HINZUFÜGEN aus der Liste einsetzen …")
+        self.editor.setPlaceholderText(tr('Prompt hier schreiben oder mit HINZUFÜGEN aus der Liste einsetzen …'))
         self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         layout.addWidget(self.editor, 1)
 
@@ -154,19 +155,19 @@ def _prompt_card(page: "PromptPage", item: dict, *, category: str | None = None,
     shown_prompt = prompt[:500] + "…" if preview and len(prompt) > 500 else prompt
     shown_description = description[:300] + "…" if preview and len(description) > 300 else description
     descriptions.addWidget(_label(shown_prompt, size=15, color=Col.ORANGE_HOT, bold=True))
-    descriptions.addWidget(_label(shown_description or "Keine Beschreibung vorhanden.",
+    descriptions.addWidget(_label(shown_description or tr('Keine Beschreibung vorhanden.'),
                                    color=Col.TEXT if description else Col.TEXT_DIM))
     outer.addLayout(descriptions, 1)
     buttons = QVBoxLayout()
     buttons.setSpacing(6)
-    copy_button = MetalButton("KOPIEREN", "copy", height=34, font_px=11)
-    insert_button = MetalButton("HINZUFÜGEN", "add", height=34, font_px=11)
+    copy_button = MetalButton(tr('KOPIEREN'), "copy", height=34, font_px=11)
+    insert_button = MetalButton(tr('HINZUFÜGEN'), "add", height=34, font_px=11)
     copy_button.clicked.connect(lambda _=False, text=prompt: page.copy_prompt(text))
     insert_button.clicked.connect(lambda _=False, text=prompt: page.insert_prompt(text))
     buttons.addWidget(copy_button)
     buttons.addWidget(insert_button)
     if delete_index is not None and category is not None:
-        delete_button = MetalButton("LÖSCHEN", "close", height=34, font_px=11, variant="danger")
+        delete_button = MetalButton(tr('LÖSCHEN'), "close", height=34, font_px=11, variant="danger")
         delete_button.setEnabled(page.edit_enabled)
         delete_button.clicked.connect(lambda _=False, cat=category, idx=delete_index:
                                       page.remove_prompt(cat, idx))
@@ -190,7 +191,7 @@ class CategoryCard(Plate):
         count = len(category["prompts"])
         self.header = MetalButton(f"{category['name'].upper()}   ·   {count} PROMPTS", "down",
                                   height=48, font_px=14, checkable=True, align_left=True)
-        self.header.setToolTip("Kategorie aufklappen oder einklappen")
+        self.header.setToolTip(tr('Kategorie aufklappen oder einklappen'))
         layout.addWidget(self.header)
         self.content = QWidget()
         self.content_layout = QVBoxLayout(self.content)
@@ -209,7 +210,7 @@ class CategoryCard(Plate):
     def _populate(self) -> None:
         prompts = self.category["prompts"]
         if not prompts:
-            self.content_layout.addWidget(_label("NOCH KEINE PROMPTS IN DIESER KATEGORIE", color=Col.TEXT_DIM))
+            self.content_layout.addWidget(_label(tr('NOCH KEINE PROMPTS IN DIESER KATEGORIE'), color=Col.TEXT_DIM))
         for index, item in enumerate(prompts):
             self.content_layout.addWidget(_prompt_card(self.page, item,
                                                        category=self.category["name"],
@@ -239,13 +240,13 @@ class PromptPage(QWidget):
         tools = QHBoxLayout(top)
         tools.setContentsMargins(18, 10, 18, 10)
         tools.setSpacing(9)
-        self.menu_button = MetalButton("MENÜ", "back", height=40)
+        self.menu_button = MetalButton(tr('MENÜ'), "back", height=40)
         tools.addWidget(self.menu_button)
         tools.addWidget(_label("PROMPT GENERATOR", size=22, color=Col.ORANGE, bold=True), 1)
-        self.category_button = MetalButton("KATEGORIE ANLEGEN", "add", height=40, font_px=12)
-        self.prompt_button = MetalButton("PROMPT HINZUFÜGEN", "add", height=40, font_px=12,
+        self.category_button = MetalButton(tr('KATEGORIE ANLEGEN'), "add", height=40, font_px=12)
+        self.prompt_button = MetalButton(tr('PROMPT HINZUFÜGEN'), "add", height=40, font_px=12,
                                         variant="primary")
-        self.write_button = MetalButton("SCHREIBEN", "file", height=40, font_px=12)
+        self.write_button = MetalButton(tr('SCHREIBEN'), "file", height=40, font_px=12)
         self.category_button.setEnabled(self.edit_enabled)
         self.prompt_button.setEnabled(self.edit_enabled)
         tools.addWidget(self.category_button)
@@ -257,9 +258,9 @@ class PromptPage(QWidget):
         search_row = QHBoxLayout(search_plate)
         search_row.setContentsMargins(14, 10, 14, 10)
         search_row.setSpacing(10)
-        search_row.addWidget(_label("PROMPTS SUCHEN", color=Col.ORANGE, bold=True))
+        search_row.addWidget(_label(tr('PROMPTS SUCHEN'), color=Col.ORANGE, bold=True))
         self.search_edit = QLineEdit()
-        self.search_edit.setPlaceholderText("Prompt oder Beschreibung durchsuchen …")
+        self.search_edit.setPlaceholderText(tr('Prompt oder Beschreibung durchsuchen …'))
         self.search_edit.setClearButtonEnabled(True)
         self.search_edit.setFixedHeight(40)
         search_row.addWidget(self.search_edit, 1)
@@ -282,7 +283,7 @@ class PromptPage(QWidget):
         self.result_layout.setSpacing(7)
         self.result_scroll.setWidget(self.result_body)
         panel_layout.addWidget(self.result_scroll)
-        self.more_button = MetalButton("WEITERE TREFFER", "down", height=34, font_px=11)
+        self.more_button = MetalButton(tr('WEITERE TREFFER'), "down", height=34, font_px=11)
         panel_layout.addWidget(self.more_button)
         self.search_panel.setVisible(False)
         layout.addWidget(self.search_panel)
@@ -339,8 +340,8 @@ class PromptPage(QWidget):
                     card.header.setChecked(True)
                     break
         total = sum(len(cat["prompts"]) for cat in self.store.categories)
-        self.status.setText(f"{len(self.store.categories)} KATEGORIEN  ·  {total} PROMPTS"
-                            + ("  ·  DATEIFEHLER – BEARBEITUNG GESPERRT" if self.load_error else ""))
+        self.status.setText((f'{len(self.store.categories)}' + tr(' KATEGORIEN  ·  ') + f'{total}' + ' PROMPTS')
+                            + (tr('  ·  DATEIFEHLER – BEARBEITUNG GESPERRT') if self.load_error else ""))
         if self.search_edit.text().strip():
             self._shown_results = self.SEARCH_BATCH
             self.search_timer.stop()
@@ -383,10 +384,10 @@ class PromptPage(QWidget):
         for category, item in visible_matches[start:]:
             self.result_layout.addWidget(_prompt_card(self, item, category=category, preview=True))
         if not matches:
-            self.result_layout.addWidget(_label("KEINE PASSENDEN PROMPTS GEFUNDEN", color=Col.TEXT_DIM))
+            self.result_layout.addWidget(_label(tr('KEINE PASSENDEN PROMPTS GEFUNDEN'), color=Col.TEXT_DIM))
         self.result_layout.addStretch(1)
-        self.search_status.setText(f"SUCHERGEBNISSE  ·  {len(matches)} TREFFER"
-                                   + (f"  ·  {len(visible_matches)} ANGEZEIGT" if len(matches) > len(visible_matches) else ""))
+        self.search_status.setText((tr('SUCHERGEBNISSE  ·  ') + f'{len(matches)}' + tr(' TREFFER'))
+                                   + (('  ·  ' + f'{len(visible_matches)}' + tr(' ANGEZEIGT')) if len(matches) > len(visible_matches) else ""))
         self.more_button.setVisible(len(matches) > len(visible_matches))
         self.more_button.setEnabled(len(matches) > len(visible_matches))
         self.search_panel.setVisible(True)
@@ -415,7 +416,7 @@ class PromptPage(QWidget):
             self._writer.activateWindow()
         if self._writer is not None:
             self._writer.insert_prompt(value)
-            self.status.setText("PROMPT AN DER CURSORPOSITION HINZUGEFÜGT")
+            self.status.setText(tr('PROMPT AN DER CURSORPOSITION HINZUGEFÜGT'))
 
     def hideEvent(self, event) -> None:
         if self._writer is not None:
@@ -424,7 +425,7 @@ class PromptPage(QWidget):
 
     def copy_prompt(self, value: str) -> None:
         QGuiApplication.clipboard().setText(value)
-        self.status.setText("PROMPT VOLLSTÄNDIG IN DIE ZWISCHENABLAGE KOPIERT")
+        self.status.setText(tr('PROMPT VOLLSTÄNDIG IN DIE ZWISCHENABLAGE KOPIERT'))
 
     def create_category(self) -> None:
         if not self.edit_enabled:
@@ -436,7 +437,7 @@ class PromptPage(QWidget):
         try:
             self.store.add_category(name)
         except (OSError, ValueError) as exc:
-            MessageDialog(self, "KATEGORIE KONNTE NICHT GESPEICHERT WERDEN", str(exc)).exec()
+            MessageDialog(self, tr('KATEGORIE KONNTE NICHT GESPEICHERT WERDEN'), str(exc)).exec()
             return
         self._refresh(expand=name)
 
@@ -445,7 +446,7 @@ class PromptPage(QWidget):
             return
         categories = [cat["name"] for cat in self.store.sorted_categories()]
         if not categories:
-            MessageDialog(self, "HINWEIS", "Bitte zuerst eine Kategorie anlegen.").exec()
+            MessageDialog(self, tr('HINWEIS'), tr('Bitte zuerst eine Kategorie anlegen.')).exec()
             return
         dialog = NewPromptDialog(self, categories)
         if not dialog.exec():
@@ -456,7 +457,7 @@ class PromptPage(QWidget):
         try:
             self.store.add_prompt(name, prompt, description)
         except (OSError, ValueError) as exc:
-            MessageDialog(self, "PROMPT KONNTE NICHT GESPEICHERT WERDEN", str(exc)).exec()
+            MessageDialog(self, tr('PROMPT KONNTE NICHT GESPEICHERT WERDEN'), str(exc)).exec()
             return
         self._refresh(expand=name)
 
@@ -464,16 +465,16 @@ class PromptPage(QWidget):
         if not self.edit_enabled:
             return
         prompt = next(cat for cat in self.store.categories if cat["name"] == name)["prompts"][index]["prompt"]
-        confirm = MessageDialog(self, "PROMPT LÖSCHEN",
-                                f"Diesen Prompt aus „{name}“ löschen?\n\n{prompt[:160]}"
+        confirm = MessageDialog(self, tr('PROMPT LÖSCHEN'),
+                                (tr('Diesen Prompt aus „') + f'{name}' + tr('“ löschen?\n\n') + f'{prompt[:160]}')
                                 + ("…" if len(prompt) > 160 else ""),
-                                [("ABBRECHEN", "back", False), ("LÖSCHEN", "close", True)])
+                                [(tr('ABBRECHEN'), "back", False), (tr('LÖSCHEN'), "close", True)])
         confirm.exec()
         if confirm.choice != 1:
             return
         try:
             self.store.delete_prompt(name, index)
         except (OSError, ValueError) as exc:
-            MessageDialog(self, "PROMPT KONNTE NICHT GELÖSCHT WERDEN", str(exc)).exec()
+            MessageDialog(self, tr('PROMPT KONNTE NICHT GELÖSCHT WERDEN'), str(exc)).exec()
             return
         self._refresh(expand=name)

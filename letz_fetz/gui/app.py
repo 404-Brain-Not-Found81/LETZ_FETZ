@@ -12,6 +12,7 @@ from .. import display
 from . import icons
 from .main_window import MainWindow
 from .theme import init_theme
+from .language import language
 
 
 def run() -> int:
@@ -31,7 +32,8 @@ def run() -> int:
     app.setWindowIcon(icons.app_icon())
     init_theme(app)
     tr = QTranslator(app)                       # deutsche Qt-Standardtexte (Spaltenköpfe, Kontextmenüs)
-    if tr.load(QLocale(QLocale.Language.German), "qtbase", "_",
+    QLocale.setDefault(QLocale("de_DE" if language() == "de" else "en_GB"))
+    if language() == "de" and tr.load(QLocale(QLocale.Language.German), "qtbase", "_",
                QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
         app.installTranslator(tr)
     win = MainWindow()

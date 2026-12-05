@@ -153,6 +153,7 @@ def create_server(controller, dialog):
                 self.send_error(404)
                 return
             path = assets[route]
+            if route == "" and getattr(self.server,"ui_language","de") == "en": path = path.with_name("index.en.html")
             self.reply(path.read_bytes(), mimetypes.guess_type(path.name)[0] or 'application/octet-stream')
 
         def do_POST(self):

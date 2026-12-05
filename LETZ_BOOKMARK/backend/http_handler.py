@@ -2,6 +2,7 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlsplit
 import json
 import mimetypes
+import re
 from .config import FRONTEND, LOGICAL_THREADS, WORKERS, VERSION, MAX_REQUEST
 from .bookmarks.parser import parse_bookmarks
 from .bookmarks.exporter import export_bookmarks
@@ -39,7 +40,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/info':
             return self.json_data({'threads': LOGICAL_THREADS, 'workers': WORKERS, 'version': VERSION})
         relative = 'index.html' if path == '/' else path.lstrip('/')
-        target = (FRONTEND / relative).resolve()
+        target = (FRONTEND / ("index.en.html" if relative == "index.html" and getattr(self.server,"ui_language","de") == "en" else relative)).resolve()
         if not target.is_relative_to(FRONTEND) or not target.is_file() or target.suffix not in ('.html', '.css', '.js', '.png'):
             return self.json_data({'error': 'Nicht gefunden.'}, 404)
         mime = mimetypes.guess_type(target.name)[0] or 'application/octet-stream'
@@ -47,8 +48,8 @@ class Handler(BaseHTTPRequestHandler):
             mime += '; charset=utf-8'
         data = target.read_bytes()
         if relative == "index.html" and location.query == "embedded=1":
-            data = data.replace(b"<body>", b'<body class="embedded">').replace(
-                b'<img class="logo" src="assets/Logo.png" alt="L.E.T.Z. Bookmarks">', b"")
+            data = data.replace(b"<body>", b'<body class="embedded">')
+            data = re.sub(rb'<img\b[^>]*\bclass="logo"[^>]*>', b"", data)
         self.send_data(data, mime)
 
     def do_POST(self):

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QVBoxLayout, QWidget
 from . import icons
 from .theme import Col, alpha, font, paint_engraved_text, paint_metal, paint_rivet
 from .widgets import MetalButton
+from .language import tr, language
 
 
 class TitleBar(QWidget):
@@ -23,31 +24,39 @@ class TitleBar(QWidget):
         lay.setSpacing(6)
         lay.addStretch(1)
         kw = dict(height=32, icon_size=14, font_px=11)
-        self.btn_res = None
+        self.btn_res = self.btn_en = self.btn_de = None
         if resolution_button:
-            self.btn_res = MetalButton("AUFLÖSUNG", "resolution", self, **kw)
-            self.btn_res.setToolTip("Auflösung der Ansicht wählen")
+            self.btn_en = MetalButton("", "flag_en", self, min_width=44, checkable=True, **kw)
+            self.btn_de = MetalButton("", "flag_de", self, min_width=44, checkable=True, **kw)
+            self.btn_en.setChecked(language() == "en")
+            self.btn_de.setChecked(language() == "de")
+            self.btn_en.setToolTip("English")
+            self.btn_de.setToolTip("Deutsch")
+            self.btn_en.setAccessibleName("English")
+            self.btn_de.setAccessibleName("Deutsch")
+            self.btn_res = MetalButton(tr('AUFLÖSUNG'), "resolution", self, **kw)
+            self.btn_res.setToolTip(tr('Auflösung der Ansicht wählen'))
         self.btn_min = MetalButton("MIN", "minimize", self, **kw)
-        self.btn_full = MetalButton("VOLLBILD", "fullscreen", self, min_width=120, **kw)
-        self.btn_close = MetalButton("SCHLIESSEN", "close", self, variant="danger", **kw)
-        self.btn_min.setToolTip("Fenster minimieren")
-        self.btn_full.setToolTip("Vollbild ein/aus (F11)")
-        self.btn_close.setToolTip("Fenster schließen")
+        self.btn_full = MetalButton(tr('VOLLBILD'), "fullscreen", self, min_width=120, **kw)
+        self.btn_close = MetalButton(tr('SCHLIESSEN'), "close", self, variant="danger", **kw)
+        self.btn_min.setToolTip(tr('Fenster minimieren'))
+        self.btn_full.setToolTip(tr('Vollbild ein/aus (F11)'))
+        self.btn_close.setToolTip(tr('Fenster schließen'))
         for b in self._buttons():
             b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             lay.addWidget(b)
 
     def _buttons(self) -> list[MetalButton]:
-        return [b for b in (self.btn_res, self.btn_min, self.btn_full, self.btn_close) if b is not None]
+        return [b for b in (self.btn_en, self.btn_de, self.btn_res, self.btn_min, self.btn_full, self.btn_close) if b is not None]
 
     def set_title(self, title: str) -> None:
         self._title = title
         self.update()
 
     def sync_state(self, fullscreen: bool) -> None:
-        self.btn_full.setText("FENSTER" if fullscreen else "VOLLBILD")
+        self.btn_full.setText(tr('FENSTER') if fullscreen else tr('VOLLBILD'))
         self.btn_full.set_icon("restore" if fullscreen else "fullscreen")
-        self.btn_full.setToolTip("Vollbild verlassen (F11 / Esc)" if fullscreen else "Vollbild ein/aus (F11)")
+        self.btn_full.setToolTip(tr('Vollbild verlassen (F11 / Esc)') if fullscreen else tr('Vollbild ein/aus (F11)'))
 
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton and not self._window.isFullScreen():

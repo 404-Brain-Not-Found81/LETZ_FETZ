@@ -8,6 +8,8 @@ from PySide6.QtSvg import QSvgRenderer
 _S = 'fill="none" stroke="{c}" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"'
 
 ICONS: dict[str, str] = {
+    "flag_de": '<path fill="#000" d="M0 4h24v5.33H0z"/><path fill="#D00" d="M0 9.33h24v5.34H0z"/><path fill="#FFCE00" d="M0 14.67h24V20H0z"/>',
+    "flag_en": '<path fill="#fff" d="M0 4h24v16H0z"/><path fill="#CE1124" d="M10 4h4v16h-4zM0 10h24v4H0z"/>',
     # Hauptmenü
     "compress": f'<g {_S}><path d="M2 12h6M5 9l3 3-3 3M22 12h-6M19 9l-3 3 3 3"/>'
                 '<path d="M12 3v18" stroke-dasharray="2 2"/></g>',

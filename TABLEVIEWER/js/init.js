@@ -38,4 +38,6 @@
   updateMeta();
   renderTable();
   bindTableButtons();
+  document.addEventListener("dragover", e => { if (Array.from(e.dataTransfer?.types || []).includes("Files")) e.preventDefault(); });
+  document.addEventListener("drop", e => { if (!Array.from(e.dataTransfer?.types || []).includes("Files")) return; e.preventDefault(); const f = Array.from(e.dataTransfer.files).find(f => /\.(csv|txt)$/i.test(f.name)); if (f) loadSelectedFile(f); });
 }());

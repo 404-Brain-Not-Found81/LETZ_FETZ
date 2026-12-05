@@ -1,5 +1,6 @@
 """Eigene, animierte Bedienelemente im Metall-Design (alle Buttons eckig)."""
 from __future__ import annotations
+from .language import tr
 
 from PySide6.QtCore import (QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer,
                             QVariantAnimation)
@@ -237,10 +238,11 @@ class MenuTile(QAbstractButton, _Animated):
 
     SQUARE = 100
 
-    def __init__(self, caption: str, icon: str, hint: str, parent: QWidget | None = None, *, badge: str = ""):
+    def __init__(self, caption: str, icon: str, hint: str, parent: QWidget | None = None, *, badge: str = "", new: bool = False):
         super().__init__(parent)
         self.setText(caption)
         self._badge = badge
+        self._new = new
         self.setAccessibleName(caption + (" " + badge if badge else ""))
         self._icon = icon
         self.setToolTip(hint)
@@ -307,6 +309,12 @@ class MenuTile(QAbstractButton, _Animated):
         cap = QRectF(0, self.SQUARE + 8, self.width(), self.height() - self.SQUARE - 8)
         paint_engraved_text(p, cap, self.text(), self._font, mix(Col.TEXT, Col.ORANGE_HOT, h),
                             Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap)
+        if self._new:
+            new_rect = QRectF(sq.right()-39, sq.top()+2, 39, 19)
+            p.fillRect(new_rect, QColor("#3d2517"))
+            p.setPen(QPen(Col.ORANGE, 1))
+            p.drawRect(new_rect)
+            paint_engraved_text(p, new_rect, tr("NEU"), font(10, QFont.Weight.Bold, 0), Col.ORANGE_HOT)
         if self._badge:
             badge = QRectF(sq.left()-10, sq.bottom()-22, sq.width()+20, 20)
             p.fillRect(badge, QColor("#3d2517"))
@@ -497,11 +505,11 @@ class ThumbDelegate(QStyledItemDelegate):
             icons.paint_icon(p, "warn", QRectF(img.center().x() - 16, img.center().y() - 22, 32, 32), Col.ERROR)
             p.setPen(Col.ERROR)
             p.setFont(font(12, QFont.Weight.Bold, 1.5))
-            p.drawText(img.adjusted(0, 40, 0, 0), Qt.AlignmentFlag.AlignCenter, "FEHLER")
+            p.drawText(img.adjusted(0, 40, 0, 0), Qt.AlignmentFlag.AlignCenter, tr('FEHLER'))
         else:
             p.setPen(Col.TEXT_DIM)
             p.setFont(font(11, QFont.Weight.Bold, 2.0))
-            p.drawText(img, Qt.AlignmentFlag.AlignCenter, "LÄDT …")
+            p.drawText(img, Qt.AlignmentFlag.AlignCenter, tr('LÄDT …'))
 
         if state == "ok" and not on:                   # abgewählt: abgedunkelt + Schraffur
             p.fillRect(img, QColor(0, 0, 0, 175))
@@ -515,7 +523,7 @@ class ThumbDelegate(QStyledItemDelegate):
             p.restore()
             p.setPen(Col.TEXT_DIM)
             p.setFont(font(11, QFont.Weight.Bold, 2.0))
-            p.drawText(img, Qt.AlignmentFlag.AlignCenter, "ABGEWÄHLT")
+            p.drawText(img, Qt.AlignmentFlag.AlignCenter, tr('ABGEWÄHLT'))
 
         # Auswahlmarke oben rechts
         b = QRectF(img.right() - 22, img.top() + 4, 18, 18)

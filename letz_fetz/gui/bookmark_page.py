@@ -1,5 +1,6 @@
 """LETZ_BOOKMARK in the existing LETZ_FETZ window and navigation."""
 from __future__ import annotations
+from .language import tr
 
 from pathlib import Path
 
@@ -29,10 +30,10 @@ class BookmarkPage(QWidget):
         top.setFixedHeight(66)
         bar = QHBoxLayout(top)
         bar.setContentsMargins(18, 12, 18, 14)
-        menu = MetalButton('MENÜ', 'back', height=38)
+        menu = MetalButton(tr('MENÜ'), 'back', height=38)
         menu.clicked.connect(self.back.emit)
         bar.addWidget(menu)
-        title = QLabel('LETZ_BOOKMARK')
+        title = QLabel('BOOKMARK_MANAGER')
         title.setFont(font(22))
         title.setStyleSheet(f'color: {Col.ORANGE.name()}; background: transparent;')
         bar.addWidget(title, 1)
@@ -85,6 +86,8 @@ class BookmarkPage(QWidget):
         settings.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, False)
         settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanOpenWindows, False)
         self.view.setPage(page)
+        from .web_locale import configure_web_locale
+        configure_web_locale(page, self.session.server)
         self.profile.downloadRequested.connect(self._download)
         self.view.loadFinished.connect(self._loaded)
         self.load_notice = QLabel('LETZ_BOOKMARK konnte nicht geladen werden. Bitte LETZ_FETZ neu starten.')
@@ -108,25 +111,25 @@ class BookmarkPage(QWidget):
                 or self.session is None
                 or not request.url().toString().startswith('blob:' + self.session.url)):
             request.cancel()
-            self._export_status('Unzulässiger Download abgebrochen.', True)
+            self._export_status(tr('Unzulässiger Download abgebrochen.'), True)
             return
-        path, _ = QFileDialog.getSaveFileName(self, 'BOOKMARKS EXPORTIEREN',
+        path, _ = QFileDialog.getSaveFileName(self, tr('BOOKMARKS EXPORTIEREN'),
                                               str(Path.home() / 'LETZ_Bookmarks.html'),
                                               'Bookmark-HTML (*.html *.htm)')
         if not path:
             request.cancel()
-            self._export_status('Export abgebrochen.')
+            self._export_status(tr('Export abgebrochen.'))
             return
         target = Path(path)
         if target.suffix.lower() not in ('.html', '.htm'):
             target = Path(str(target) + '.html')
             if target.exists():
                 # Ask again with the actual filename so the dialog confirms overwrite.
-                path, _ = QFileDialog.getSaveFileName(self, 'BOOKMARKS EXPORTIEREN', str(target),
+                path, _ = QFileDialog.getSaveFileName(self, tr('BOOKMARKS EXPORTIEREN'), str(target),
                                                      'Bookmark-HTML (*.html *.htm)')
                 if not path or Path(path).suffix.lower() not in ('.html', '.htm'):
                     request.cancel()
-                    self._export_status('Export abgebrochen.')
+                    self._export_status(tr('Export abgebrochen.'))
                     return
                 target = Path(path)
         request.setDownloadDirectory(str(target.parent))
@@ -138,11 +141,11 @@ class BookmarkPage(QWidget):
         from PySide6.QtWebEngineCore import QWebEngineDownloadRequest
         states = QWebEngineDownloadRequest.DownloadState
         if state == states.DownloadCompleted:
-            self._export_status('Bookmark-HTML gespeichert.')
+            self._export_status(tr('Bookmark-HTML gespeichert.'))
         elif state == states.DownloadInterrupted:
-            self._export_status('Export fehlgeschlagen.', True)
+            self._export_status(tr('Export fehlgeschlagen.'), True)
         elif state == states.DownloadCancelled:
-            self._export_status('Export abgebrochen.')
+            self._export_status(tr('Export abgebrochen.'))
 
     def _export_status(self, message, error=False):
         import json

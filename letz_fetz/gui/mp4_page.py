@@ -1,5 +1,6 @@
 """Embedded audio converter with native Qt file selection and LETZ_FETZ navigation."""
 from __future__ import annotations
+from .language import tr
 
 from concurrent.futures import Future
 from threading import Lock
@@ -28,10 +29,10 @@ class MP4Page(QWidget):
         top.setFixedHeight(66)
         bar = QHBoxLayout(top)
         bar.setContentsMargins(18, 12, 18, 14)
-        menu = MetalButton('MENÜ', 'back', height=38)
+        menu = MetalButton(tr('MENÜ'), 'back', height=38)
         menu.clicked.connect(self.back.emit)
         bar.addWidget(menu)
-        title = QLabel('LETZ MP4 CONVERTER')
+        title = QLabel('MP4 CONVERTER/MP3 TRIMMER')
         title.setFont(font(22))
         title.setStyleSheet(f'color: {Col.ORANGE.name()}; background: transparent;')
         bar.addWidget(title, 1)
@@ -88,16 +89,39 @@ class MP4Page(QWidget):
         settings.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, False)
         settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanOpenWindows, False)
         self.view.setPage(page)
+        from .web_locale import configure_web_locale
+        configure_web_locale(page, self.session.server)
+        from .file_drop import FileDrop
+        self._file_drop = FileDrop(self.view, (".mp4", ".mp3"), self._drop_media, lambda: not self._closed and self.can_close())
         self.view.loadFinished.connect(self._loaded)
         layout.addWidget(self.view, 1)
         self.view.load(QUrl(self.session.url + '?embedded=1'))
+
+    def _drop_media(self, paths, _point):
+        def selected(is_trimmer):
+            if self._closed or self.session is None or is_trimmer is None:
+                return
+            from pathlib import Path
+            selected = [p for p in paths if Path(p).suffix.lower() == (".mp3" if is_trimmer else ".mp4")]
+            try:
+                if not selected:
+                    raise RuntimeError(tr('Bitte passende MP3- bzw. MP4-Dateien auswählen.'))
+                if is_trimmer:
+                    self.session.controller.trimmer.select(selected[0])
+                else:
+                    self.session.controller.add(selected)
+                self.notice.hide()
+                self.view.page().runJavaScript("refresh().catch(()=>{});")
+            except (OSError, RuntimeError, ValueError) as exc:
+                self.notice.setText(str(exc)); self.notice.show()
+        self.view.page().runJavaScript("!document.getElementById('trimmer-view').hidden", 0, selected)
 
     @Slot(bool)
     def _loaded(self, ok):
         if self._closed:
             return
         if not ok:
-            self.notice.setText('Audio-Oberfläche konnte nicht geladen werden. LETZ_FETZ neu starten.')
+            self.notice.setText(tr('Audio-Oberfläche konnte nicht geladen werden. LETZ_FETZ neu starten.'))
             self.notice.show()
         else:
             self.notice.hide()
@@ -106,7 +130,7 @@ class MP4Page(QWidget):
     def _dialog(self, kind):
         # Called on HTTP worker, never create a QWidget outside the Qt GUI thread.
         if self._closed or not self._dialog_guard.acquire(blocking=False):
-            raise RuntimeError('Ein Auswahlfenster ist bereits geöffnet oder das Tool wurde geschlossen.')
+            raise RuntimeError(tr('Ein Auswahlfenster ist bereits geöffnet oder das Tool wurde geschlossen.'))
         try:
             result = Future()
             self.dialog_requested.emit(kind, result)
@@ -121,15 +145,15 @@ class MP4Page(QWidget):
                 result.set_result([])
                 return
             if kind in ('folder', 'tools'):
-                value = QFileDialog.getExistingDirectory(self, 'FFmpeg-bin-Ordner auswählen' if kind == 'tools'
-                                                         else 'MP4-Ordner auswählen (inkl. Unterordner)')
+                value = QFileDialog.getExistingDirectory(self, tr('FFmpeg-bin-Ordner auswählen') if kind == 'tools'
+                                                         else tr('MP4-Ordner auswählen (inkl. Unterordner)'))
                 paths = [value] if value else []
             elif kind == 'multiple':
-                paths, _ = QFileDialog.getOpenFileNames(self, 'MP4-Dateien auswählen', '', 'MP4-Videos (*.mp4)')
+                paths, _ = QFileDialog.getOpenFileNames(self, tr('MP4-Dateien auswählen'), '', tr('MP4-Videos (*.mp4)'))
             else:
                 mp3 = kind == 'mp3'
-                value, _ = QFileDialog.getOpenFileName(self, 'MP3-Datei zum Trimmen auswählen' if mp3 else 'MP4-Datei auswählen',
-                                                       '', 'MP3-Audio (*.mp3)' if mp3 else 'MP4-Videos (*.mp4)')
+                value, _ = QFileDialog.getOpenFileName(self, tr('MP3-Datei zum Trimmen auswählen') if mp3 else tr('MP4-Datei auswählen'),
+                                                       '', tr('MP3-Audio (*.mp3)') if mp3 else tr('MP4-Videos (*.mp4)'))
                 paths = [value] if value else []
             result.set_result(paths)
         except Exception as exc:

@@ -4,6 +4,7 @@ Fachlogik und Dateiformat stammen unverändert aus TerminTool/termin_tool.py.
 Die Oberfläche nutzt denselben Qt-Eventloop wie die Bildwerkstatt (kein zweites Tk-Fenster).
 """
 from __future__ import annotations
+from .language import tr, language
 
 import calendar
 from datetime import date, datetime
@@ -80,11 +81,11 @@ class _Picker(MetalDialog):
         row = QHBoxLayout()
         row.addStretch(1)
         if clear:
-            btn_clear = _button("LEEREN", "cancel")
+            btn_clear = _button(tr('LEEREN'), "cancel")
             btn_clear.clicked.connect(self._clear)
             row.addWidget(btn_clear)
-        btn_cancel = _button("ABBRECHEN", "back")
-        btn_accept = _button("ÜBERNEHMEN", "ok", True)
+        btn_cancel = _button(tr('ABBRECHEN'), "back")
+        btn_accept = _button(tr('ÜBERNEHMEN'), "ok", True)
         btn_cancel.clicked.connect(self.reject)
         btn_accept.clicked.connect(self._accept)
         row.addWidget(btn_cancel)
@@ -99,14 +100,14 @@ class _Picker(MetalDialog):
         raise NotImplementedError
 
     def _error(self, message: str) -> None:
-        MessageDialog(self, "EINGABE PRÜFEN", message).exec()
+        MessageDialog(self, tr('EINGABE PRÜFEN'), message).exec()
 
 
 class CalendarPicker(_Picker):
     """Kalender mit ausschließlich LETZ_FETZ-MetalButtons."""
 
     def __init__(self, parent: QWidget, initial: str):
-        super().__init__(parent, "DATUM AUSWÄHLEN", 540, 510)
+        super().__init__(parent, tr('DATUM AUSWÄHLEN'), 540, 510)
         try:
             selected = datetime.strptime(T.normalize_date(initial), T.DATE_FORMAT).date()
         except ValueError:
@@ -127,7 +128,7 @@ class CalendarPicker(_Picker):
 
         self.calendar_grid = QGridLayout()
         self.calendar_grid.setSpacing(3)
-        for column, title in enumerate(("MO", "DI", "MI", "DO", "FR", "SA", "SO")):
+        for column, title in enumerate((tr('MO'), tr('DI'), tr('MI'), tr('DO'), tr('FR'), tr('SA'), tr('SO'))):
             label = _text(title, 11, True)
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.calendar_grid.addWidget(label, 0, column)
@@ -139,7 +140,7 @@ class CalendarPicker(_Picker):
             self.calendar_grid.addWidget(button, pos // 7 + 1, pos % 7)
             self.day_buttons.append(button)
         self.layout_body.addLayout(self.calendar_grid)
-        today = _button("HEUTE", "ok")
+        today = _button(tr('HEUTE'), "ok")
         today.clicked.connect(self._today)
         self.layout_body.addWidget(today)
         self._actions()
@@ -157,7 +158,7 @@ class CalendarPicker(_Picker):
             self._render_month()
 
     def _render_month(self) -> None:
-        self.month_label.setText(f"{T.GERMAN_MONTHS[self.month]} {self.year}")
+        self.month_label.setText(f"{T.GERMAN_MONTHS[self.month] if language() == 'de' else calendar.month_name[self.month]} {self.year}")
         weeks = calendar.Calendar(firstweekday=calendar.MONDAY).monthdayscalendar(self.year, self.month)
         days = [day for week in weeks for day in week]
         for idx, button in enumerate(self.day_buttons):
@@ -188,7 +189,7 @@ class CalendarPicker(_Picker):
 
 class TimePicker(_Picker):
     def __init__(self, parent: QWidget, initial: str):
-        super().__init__(parent, "UHRZEIT AUSWÄHLEN", 450, 230)
+        super().__init__(parent, tr('UHRZEIT AUSWÄHLEN'), 450, 230)
         try:
             parts = T.normalize_time(initial).split(":")
             hour, minute = int(parts[0]), int(parts[1])
@@ -197,7 +198,7 @@ class TimePicker(_Picker):
             hour, minute = now.hour, now.minute
         row = QHBoxLayout()
         for title, maximum, initial_value, name in (
-            ("STUNDE", 23, hour, "hour"), ("MINUTE", 59, minute, "minute")
+            (tr('STUNDE'), 23, hour, "hour"), ("MINUTE", 59, minute, "minute")
         ):
             col = QVBoxLayout()
             col.addWidget(_text(title, 12, True))
@@ -222,16 +223,16 @@ class ReminderPicker(_Picker):
     UNITS = ("Minuten", "Stunden", "Tage", "Wochen")
 
     def __init__(self, parent: QWidget, initial: str):
-        super().__init__(parent, "ERINNERUNG AUSWÄHLEN", 480, 260)
+        super().__init__(parent, tr('ERINNERUNG AUSWÄHLEN'), 480, 260)
         amount, unit = T.ReminderDialog._parse_initial(initial)
-        self.layout_body.addWidget(_text("ZEITSPANNE VOR DEM TERMIN", 12, True))
+        self.layout_body.addWidget(_text(tr('ZEITSPANNE VOR DEM TERMIN'), 12, True))
         row = QHBoxLayout()
         self.amount = QSpinBox()
         self.amount.setRange(1, 999)
         self.amount.setValue(int(amount))
         self.unit = QComboBox()
-        self.unit.addItems(self.UNITS)
-        self.unit.setCurrentText(unit)
+        self.unit.addItems(self.UNITS if language() == "de" else ("minutes", "hours", "days", "weeks"))
+        self.unit.setCurrentIndex(self.UNITS.index(unit) if unit in self.UNITS else 0)
         self.amount.setFixedHeight(38)
         self.unit.setFixedHeight(38)
         row.addWidget(self.amount)
@@ -241,7 +242,7 @@ class ReminderPicker(_Picker):
         self._actions(clear=True)
 
     def _accept(self) -> None:
-        amount, unit = self.amount.value(), self.unit.currentText()
+        amount, unit = self.amount.value(), self.UNITS[self.unit.currentIndex()]
         if amount == 1:
             unit = {"Minuten": "Minute", "Stunden": "Stunde",
                     "Tage": "Tag", "Wochen": "Woche"}[unit]
@@ -271,16 +272,19 @@ class TerminPage(QWidget):
         header = Plate()
         hl = QHBoxLayout(header)
         hl.setContentsMargins(18, 10, 18, 10)
-        back = _button("MENÜ", "back", size=38)
+        back = _button(tr('MENÜ'), "back", size=38)
         back.clicked.connect(self.back.emit)
-        title = _text("TERMIN-TOOL", 22, True)
+        title = _text(tr('TERMIN-TOOL'), 22, True)
         title.setStyleSheet(f"color: {Col.ORANGE.name()}; background: transparent")
         hl.addWidget(back)
         hl.addSpacing(16)
         hl.addWidget(title)
         hl.addStretch(1)
-        hl.addWidget(_text("100 TERMINE · 5 ERINNERUNGEN / TERMIN", 11))
+        hl.addWidget(_text(tr('100 TERMINE · 5 ERINNERUNGEN / TERMIN'), 11))
         root.addWidget(header)
+        info = _text(tr("Dieses Tool ist ein Prompt für ChatGPT/Gemini um einen Termin in den Kalender einzutragen."), 13)
+        info.setWordWrap(True)
+        root.addWidget(info)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setChildrenCollapsible(False)
@@ -294,16 +298,16 @@ class TerminPage(QWidget):
         fl = QVBoxLayout(form)
         fl.setContentsMargins(16, 13, 16, 13)
         fl.setSpacing(10)
-        fl.addWidget(SectionLabel("TERMIN ANLEGEN / BEARBEITEN"))
+        fl.addWidget(SectionLabel(tr('TERMIN ANLEGEN / BEARBEITEN')))
         grid = QGridLayout()
         grid.setHorizontalSpacing(7)
         grid.setVerticalSpacing(7)
         grid.setColumnStretch(1, 1)
 
         self.emoji = QLineEdit()
-        self.emoji.setPlaceholderText(f"Optional, Standard: {T.DEFAULT_EMOJI}")
+        self.emoji.setPlaceholderText((tr('Optional, Standard: ') + f'{T.DEFAULT_EMOJI}'))
         self.title = QLineEdit()
-        self.title.setPlaceholderText("Termintitel")
+        self.title.setPlaceholderText(tr('Termintitel'))
         self.date = QLineEdit(date.today().strftime(T.DATE_FORMAT))
         self.time = QLineEdit(datetime.now().strftime(T.TIME_FORMAT))
         self.duration = QComboBox()
@@ -315,10 +319,10 @@ class TerminPage(QWidget):
 
         rows = (
             ("EMOJI", self.emoji, None),
-            ("TERMINTITEL *", self.title, None),
-            ("DATUM *", self.date, ("KALENDER", "calendar", self._open_calendar)),
-            ("UHRZEIT *", self.time, ("UHRZEIT", "clock", self._open_time)),
-            ("DAUER (MIN.) *", self.duration, None),
+            (tr('TERMINTITEL *'), self.title, None),
+            (tr('DATUM *'), self.date, (tr('KALENDER'), "calendar", self._open_calendar)),
+            (tr('UHRZEIT *'), self.time, (tr('UHRZEIT'), "clock", self._open_time)),
+            (tr('DAUER (MIN.) *'), self.duration, None),
         )
         for idx, (label, control, option) in enumerate(rows):
             grid.addWidget(_text(label, 11, True), idx, 0)
@@ -329,8 +333,8 @@ class TerminPage(QWidget):
                 btn.clicked.connect(handler)
                 grid.addWidget(btn, idx, 2)
         fl.addLayout(grid)
-        fl.addWidget(SectionLabel("ERINNERUNGEN · MAXIMAL 5"))
-        info = _text("OHNE ERINNERUNG: AUTOMATISCH 30 MINUTEN VORHER", 10)
+        fl.addWidget(SectionLabel(tr('ERINNERUNGEN · MAXIMAL 5')))
+        info = _text(tr('OHNE ERINNERUNG: AUTOMATISCH 30 MINUTEN VORHER'), 10)
         info.setWordWrap(True)
         fl.addWidget(info)
         reminder_grid = QGridLayout()
@@ -339,27 +343,27 @@ class TerminPage(QWidget):
         reminder_grid.setColumnStretch(1, 1)
         self.reminders: list[QComboBox] = []
         for index in range(T.MAX_REMINDERS):
-            reminder_grid.addWidget(_text(f"ERINNERUNG {index + 1}", 10, True), index, 0)
+            reminder_grid.addWidget(_text((tr('ERINNERUNG ') + f'{index + 1}'), 10, True), index, 0)
             combo = QComboBox()
             combo.setEditable(True)
             combo.addItems(REMINDER_PRESETS)
             combo.setFixedHeight(34)
             self.reminders.append(combo)
             reminder_grid.addWidget(combo, index, 1)
-            picker = _button("AUSWÄHLEN", "clock")
+            picker = _button(tr('AUSWÄHLEN'), "clock")
             picker.clicked.connect(lambda _=False, i=index: self._open_reminder(i))
             reminder_grid.addWidget(picker, index, 2)
         fl.addLayout(reminder_grid)
-        fl.addWidget(SectionLabel("TERMINBESCHREIBUNG"))
+        fl.addWidget(SectionLabel(tr('TERMINBESCHREIBUNG')))
         self.description = QPlainTextEdit()
-        self.description.setPlaceholderText("Beschreibung eingeben …")
+        self.description.setPlaceholderText(tr('Beschreibung eingeben …'))
         self.description.setMinimumHeight(115)
         fl.addWidget(self.description)
         actions = QHBoxLayout()
         actions.setSpacing(5)
-        self.btn_add = _button("HINZUFÜGEN", "ok", True, 39)
-        self.btn_update = _button("AKTUALISIEREN", "convert", size=39)
-        self.btn_clear = _button("LEEREN", "cancel", size=39)
+        self.btn_add = _button(tr('HINZUFÜGEN'), "ok", True, 39)
+        self.btn_update = _button(tr('AKTUALISIEREN'), "convert", size=39)
+        self.btn_clear = _button(tr('LEEREN'), "cancel", size=39)
         self.btn_add.clicked.connect(self._add)
         self.btn_update.clicked.connect(self._update)
         self.btn_clear.clicked.connect(self._clear)
@@ -375,13 +379,13 @@ class TerminPage(QWidget):
         tl.setContentsMargins(16, 13, 16, 13)
         tl.setSpacing(10)
         count_row = QHBoxLayout()
-        count_row.addWidget(SectionLabel("TERMINÜBERSICHT"))
-        self.count = _text("0 / 100 TERMINE", 12, True)
+        count_row.addWidget(SectionLabel(tr('TERMINÜBERSICHT')))
+        self.count = _text(tr('0 / 100 TERMINE'), 12, True)
         count_row.addStretch(1)
         count_row.addWidget(self.count)
         tl.addLayout(count_row)
         self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(("DATUM", "ZEIT", "DAUER", "TITEL", "ERINNERUNGEN"))
+        self.table.setHorizontalHeaderLabels((tr('DATUM'), tr('ZEIT'), tr('DAUER'), tr('TITEL'), tr('ERINNERUNGEN')))
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -397,9 +401,9 @@ class TerminPage(QWidget):
         tl.addWidget(self.table, 1)
         list_actions = QHBoxLayout()
         list_actions.setSpacing(7)
-        self.btn_delete = _button("AUSWAHL LÖSCHEN", "cancel", size=40)
-        self.btn_delete_all = _button("ALLE LÖSCHEN", "cancel", size=40)
-        self.btn_save = _button("SPEICHERN", "ok", True, 40)
+        self.btn_delete = _button(tr('AUSWAHL LÖSCHEN'), "cancel", size=40)
+        self.btn_delete_all = _button(tr('ALLE LÖSCHEN'), "cancel", size=40)
+        self.btn_save = _button(tr('SPEICHERN'), "ok", True, 40)
         self.btn_delete.clicked.connect(self._delete)
         self.btn_delete_all.clicked.connect(self._delete_all)
         self.btn_save.clicked.connect(self._save)
@@ -418,9 +422,9 @@ class TerminPage(QWidget):
         footer = Plate(rivets=False, accent=False)
         foot = QVBoxLayout(footer)
         foot.setContentsMargins(14, 8, 14, 8)
-        self.status = _text("BEREIT", 12)
+        self.status = _text(tr('BEREIT'), 12)
         foot.addWidget(self.status)
-        path = _text(f"DATEI: {T.output_path()}", 10)
+        path = _text((tr('DATEI: ') + f'{T.output_path()}'), 10)
         path.setWordWrap(True)
         foot.addWidget(path)
         root.addWidget(footer)
@@ -468,23 +472,23 @@ class TerminPage(QWidget):
                 existing.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
 
     def _update_count(self) -> None:
-        self.count.setText(f"{len(self.appointments)} / {T.MAX_APPOINTMENTS} TERMINE")
+        self.count.setText((f'{len(self.appointments)}' + ' / ' + f'{T.MAX_APPOINTMENTS}' + tr(' TERMINE')))
 
     def _error(self, message: str) -> None:
-        MessageDialog(self, "EINGABE PRÜFEN", message).exec()
+        MessageDialog(self, tr('EINGABE PRÜFEN'), message).exec()
 
     def _info(self, title: str, message: str) -> None:
         MessageDialog(self, title, message).exec()
 
     def _confirm(self, title: str, message: str) -> bool:
         dialog = MessageDialog(self, title, message,
-                               [("ABBRECHEN", "back", False), ("BESTÄTIGEN", "ok", True)])
+                               [(tr('ABBRECHEN'), "back", False), (tr('BESTÄTIGEN'), "ok", True)])
         dialog.exec()
         return dialog.choice == 1
 
     def _add(self) -> None:
         if len(self.appointments) >= T.MAX_APPOINTMENTS:
-            self._error(f"Es können maximal {T.MAX_APPOINTMENTS} Termine angelegt werden.")
+            self._error((tr('Es können maximal ') + f'{T.MAX_APPOINTMENTS}' + tr(' Termine angelegt werden.')))
             return
         try:
             appointment = self._form_appointment()
@@ -497,12 +501,12 @@ class TerminPage(QWidget):
         self._set_row(row, appointment)
         self._update_count()
         self._clear(keep_date_time=True)
-        self.status.setText(f"TERMIN HINZUGEFÜGT · {len(self.appointments)} TERMINE")
+        self.status.setText((tr('TERMIN HINZUGEFÜGT · ') + f'{len(self.appointments)}' + tr(' TERMINE')))
 
     def _update(self) -> None:
         index = self.selected_index
         if index is None or not 0 <= index < len(self.appointments):
-            self._info("KEINE AUSWAHL", "Bitte zuerst einen Termin in der Tabelle auswählen.")
+            self._info(tr('KEINE AUSWAHL'), tr('Bitte zuerst einen Termin in der Tabelle auswählen.'))
             return
         try:
             appointment = self._form_appointment()
@@ -511,7 +515,7 @@ class TerminPage(QWidget):
             return
         self.appointments[index] = appointment
         self._set_row(index, appointment)
-        self.status.setText("AUSGEWÄHLTER TERMIN AKTUALISIERT")
+        self.status.setText(tr('AUSGEWÄHLTER TERMIN AKTUALISIERT'))
 
     def _select(self) -> None:
         if self._form_loading:
@@ -532,7 +536,7 @@ class TerminPage(QWidget):
         for idx, combo in enumerate(self.reminders):
             combo.setCurrentText(appointment.reminders[idx] if idx < len(appointment.reminders) else "")
         self.description.setPlainText(appointment.description)
-        self.status.setText(f"TERMIN {index + 1} AUSGEWÄHLT")
+        self.status.setText((tr('TERMIN ') + f'{index + 1}' + tr(' AUSGEWÄHLT')))
 
     def _clear(self, keep_date_time: bool = False) -> None:
         # Qt clicked(bool) übergibt ggf. False; niemals False als keep_date_time behandeln.
@@ -551,14 +555,14 @@ class TerminPage(QWidget):
             self.table.clearSelection()
         finally:
             self._form_loading = False
-        self.status.setText("FELDER GELEERT")
+        self.status.setText(tr('FELDER GELEERT'))
 
     def _delete(self) -> None:
         index = self.selected_index
         if index is None or not 0 <= index < len(self.appointments):
-            self._info("KEINE AUSWAHL", "Bitte zuerst einen Termin auswählen.")
+            self._info(tr('KEINE AUSWAHL'), tr('Bitte zuerst einen Termin auswählen.'))
             return
-        if not self._confirm("TERMIN LÖSCHEN", f"„{self.appointments[index].full_title}“ wirklich löschen?"):
+        if not self._confirm(tr('TERMIN LÖSCHEN'), ('„' + f'{self.appointments[index].full_title}' + tr('“ wirklich löschen?'))):
             return
         self._form_loading = True
         try:
@@ -568,12 +572,12 @@ class TerminPage(QWidget):
             self._form_loading = False
         self._update_count()
         self._clear(keep_date_time=True)
-        self.status.setText("TERMIN GELÖSCHT")
+        self.status.setText(tr('TERMIN GELÖSCHT'))
 
     def _delete_all(self) -> None:
         if not self.appointments:
             return
-        if not self._confirm("ALLE TERMINE LÖSCHEN", "Wirklich alle Termine aus der Liste löschen?"):
+        if not self._confirm(tr('ALLE TERMINE LÖSCHEN'), tr('Wirklich alle Termine aus der Liste löschen?')):
             return
         self.appointments.clear()
         self._form_loading = True
@@ -583,22 +587,22 @@ class TerminPage(QWidget):
             self._form_loading = False
         self._clear(keep_date_time=True)
         self._update_count()
-        self.status.setText("ALLE TERMINE GELÖSCHT · NOCH NICHT GESPEICHERT")
+        self.status.setText(tr('ALLE TERMINE GELÖSCHT · NOCH NICHT GESPEICHERT'))
 
     def _save(self) -> None:
         try:
             path = T.save_appointments(self.appointments)
         except (OSError, ValueError) as exc:
-            self._error(f"Termine.txt konnte nicht gespeichert werden:\n{exc}")
+            self._error((tr('Termine.txt konnte nicht gespeichert werden:\n') + f'{exc}'))
             return
-        self.status.setText(f"{len(self.appointments)} TERMINE GESPEICHERT · DESKTOP / {path.name}")
-        self._info("GESPEICHERT", f"{len(self.appointments)} Termine gespeichert in:\n{path}")
+        self.status.setText((f'{len(self.appointments)}' + tr(' TERMINE GESPEICHERT · DESKTOP / ') + f'{path.name}'))
+        self._info(tr('GESPEICHERT'), (f'{len(self.appointments)}' + tr(' Termine gespeichert in:\n') + f'{path}'))
 
     def _load_existing(self) -> None:
         try:
             loaded = T.load_appointments()
         except (OSError, UnicodeError) as exc:
-            self.status.setText(f"DATEI NICHT LESBAR: {exc}")
+            self.status.setText((tr('DATEI NICHT LESBAR: ') + f'{exc}'))
             return
         self.appointments = loaded
         self._form_loading = True
@@ -609,4 +613,4 @@ class TerminPage(QWidget):
         finally:
             self._form_loading = False
         self._update_count()
-        self.status.setText(f"{len(loaded)} VORHANDENE TERMINE GELADEN" if loaded else "BEREIT")
+        self.status.setText((f'{len(loaded)}' + tr(' VORHANDENE TERMINE GELADEN')) if loaded else tr('BEREIT'))

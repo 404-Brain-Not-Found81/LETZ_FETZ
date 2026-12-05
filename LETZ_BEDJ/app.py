@@ -317,7 +317,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             route,q=self.route()
             if route in ASSETS:
-                filename,mime=ASSETS[route]; self.reply(200,(WEB/filename).read_bytes(),mime,head)
+                filename,mime=ASSETS[route]
+                if filename == "index.html" and getattr(self.server,"ui_language","de") == "en": filename = "index.en.html"
+                self.reply(200,(WEB/filename).read_bytes(),mime,head)
             elif route=='media' and not self.server.native: self.stream(authorized_path(q, check_file=False),head)
             elif route=='api/session' and not head: self.watch_tab()
             elif route=='artwork':

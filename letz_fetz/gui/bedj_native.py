@@ -1,5 +1,6 @@
 """Native libmpv output for BEDJ. HTML supplies controls, not media frames."""
 from __future__ import annotations
+from .language import tr
 
 import ctypes as C
 import json
@@ -149,16 +150,16 @@ class NativePlayerWindow(QWidget):
         super().__init__(parent, Qt.WindowType.Window | (Qt.WindowType.WindowStaysOnTopHint if pip else Qt.WindowType.Widget))
         self.engine=engine
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle(f'LETZ BEDJ · {BEDJ_BADGE} · '+('Bild in Bild' if pip else 'Tab-Player'))
+        self.setWindowTitle(f'LETZ BEDJ · {BEDJ_BADGE} · '+(tr('Bild in Bild') if pip else 'Tab-Player'))
         self.setStyleSheet('background:#101114;color:#eee;')
         layout=QVBoxLayout(self); layout.setContentsMargins(5,5,5,5); layout.setSpacing(5)
         self.surface=NativeSurface(engine,'program',self); layout.addWidget(self.surface,1)
-        self.empty=QLabel('Kein Video aktiv',self); self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter); layout.insertWidget(0,self.empty,1)
+        self.empty=QLabel(tr('Kein Video aktiv'),self); self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter); layout.insertWidget(0,self.empty,1)
         controls=QHBoxLayout(); layout.addLayout(controls)
         badge=QLabel(BEDJ_BADGE); badge.setStyleSheet('color:#ffb677;background:#3d2517;border:1px solid #ff781f;padding:5px 9px;'); controls.addWidget(badge)
         self.label=QLabel('LIVE-VIDEO'); self.label.setWordWrap(True); controls.addWidget(self.label,1)
-        self.full=MetalButton('VOLLBILD','fullscreen',height=34); self.full.clicked.connect(self.toggle_fullscreen); controls.addWidget(self.full)
-        close=MetalButton('SCHLIESSEN','close',height=34); close.clicked.connect(self.close); controls.addWidget(close)
+        self.full=MetalButton(tr('VOLLBILD'),'fullscreen',height=34); self.full.clicked.connect(self.toggle_fullscreen); controls.addWidget(self.full)
+        close=MetalButton(tr('SCHLIESSEN'),'close',height=34); close.clicked.connect(self.close); controls.addWidget(close)
         self.resize(640 if pip else 800,400 if pip else 500)
         self.refresh()
 
@@ -253,8 +254,8 @@ class NativeBedj(QObject):
 
     @Slot(str,int,str,str,result=str)
     def command(self,deck,generation,action,payload):
-        if self.closed or deck not in ('A','B'): return 'Ungültiges Deck.'
-        if not self.library: return self.failure or 'libmpv nicht verfügbar.'
+        if self.closed or deck not in ('A','B'): return tr('Ungültiges Deck.')
+        if not self.library: return self.failure or tr('libmpv nicht verfügbar.')
         try:
             data=json.loads(payload)
             if action=='load':

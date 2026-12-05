@@ -1,4 +1,5 @@
 """Embedded BEDJ controls with native libmpv media output."""
+from .language import tr
 from concurrent.futures import Future
 from threading import Lock
 from pathlib import Path
@@ -12,6 +13,7 @@ from .widgets import MetalButton, Plate
 class BedjPage(QWidget):
     back = Signal()
     dialog_requested = Signal(str, object)
+    drop_imported = Signal(object, object)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -20,17 +22,22 @@ class BedjPage(QWidget):
         self._closed = False
         self._dialog_guard = Lock()
         self.dialog_requested.connect(self._select)
+        self.drop_imported.connect(self._finish_drop)
+        self._drop_busy = False
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 12, 14, 12)
         layout.setSpacing(10)
         top = Plate(); top.setFixedHeight(66)
         bar = QHBoxLayout(top); bar.setContentsMargins(18, 12, 18, 14)
-        menu = MetalButton('MENÜ', 'back', height=38)
+        menu = MetalButton(tr('MENÜ'), 'back', height=38)
         menu.clicked.connect(self.back.emit)
         bar.addWidget(menu)
-        title = QLabel('LETZ BEDJ'); title.setFont(font(22))
+        title = QLabel('LETZ_BEDJ'); title.setFont(font(22))
         title.setStyleSheet(f'color: {Col.ORANGE.name()}; background: transparent;')
         bar.addWidget(title, 1)
+        self.ffmpeg_button = MetalButton(tr('FFmpeg-Ordner'), 'folder', height=38)
+        self.ffmpeg_button.clicked.connect(self._select_ffmpeg)
+        bar.addWidget(self.ffmpeg_button)
         self.mpv_button = MetalButton('LIBMPV', 'folder', height=38)
         self.mpv_button.clicked.connect(self._select_mpv)
         bar.addWidget(self.mpv_button)
@@ -44,7 +51,7 @@ class BedjPage(QWidget):
             self._initialize(layout)
         except (ImportError, OSError, RuntimeError) as exc:
             self.shutdown()
-            self.notice.setText(f'LETZ BEDJ {BEDJ_BADGE} konnte nicht gestartet werden.\n{exc}')
+            self.notice.setText(('LETZ BEDJ ' + f'{BEDJ_BADGE}' + tr(' konnte nicht gestartet werden.\n') + f'{exc}'))
             self.notice.show()
 
     def _initialize(self, layout):
@@ -84,13 +91,17 @@ class BedjPage(QWidget):
         page = LocalPage(self.profile, self.view)
         self._configure(page, QWebEngineSettings)
         self.view.setPage(page)
+        from .web_locale import configure_web_locale
+        configure_web_locale(page, self.session.server)
+        from .file_drop import FileDrop
+        self._file_drop = FileDrop(self.view, (".mp3", ".mp4"), self._drop_media, lambda: not self._closed and not self._drop_busy)
         self.native = NativeBedj(self,self.view)
         self.channel = QWebChannel(page)
         self.channel.registerObject('bedj', self.native)
         page.setWebChannel(self.channel)
         script_file = QFile(':/qtwebchannel/qwebchannel.js')
         if not script_file.open(QIODevice.OpenModeFlag.ReadOnly):
-            raise RuntimeError('Qt-WebChannel-JavaScript-Ressource fehlt.')
+            raise RuntimeError(tr('Qt-WebChannel-JavaScript-Ressource fehlt.'))
         script = QWebEngineScript()
         script.setName('BEDJ-QWebChannel')
         script.setSourceCode(bytes(script_file.readAll()).decode('utf-8'))
@@ -105,6 +116,39 @@ class BedjPage(QWidget):
         layout.addWidget(self.view, 1)
         self.view.load(QUrl(self.session.url + '?embedded=1'))
 
+    def _select_ffmpeg(self):
+        if self.view is not None:
+            self.view.page().runJavaScript("document.getElementById('ffmpeg')?.click()")
+
+    def _drop_media(self, paths, point):
+        self._drop_busy = True
+        def target(result):
+            if self._closed or not result:
+                self._drop_busy = False
+                return
+            from threading import Thread
+            from LETZ_BEDJ.app import import_paths
+            def load():
+                try:
+                    self.drop_imported.emit(import_paths('files', paths), result)
+                except Exception as exc:
+                    self.drop_imported.emit([], str(exc))
+            Thread(target=load, daemon=True).start()
+        zoom = self.view.zoomFactor()
+        self.view.page().runJavaScript(f"JSON.stringify(window.letzDropTarget?.({point.x()/zoom}, {point.y()/zoom}))", 0, target)
+
+    @Slot(object, object)
+    def _finish_drop(self, records, target):
+        import json
+        self._drop_busy = False
+        if self._closed or self.view is None:
+            return
+        try:
+            dest = json.loads(target)
+        except (ValueError, TypeError):
+            self.notice.setText(str(target)); self.notice.show(); return
+        self.view.page().runJavaScript("window.letzImportDropped?.(" + json.dumps(records, ensure_ascii=True) + "," + json.dumps(dest) + ")")
+
     @staticmethod
     def _configure(page, settings_type):
         page.setBackgroundColor(Col.BG0)
@@ -116,37 +160,37 @@ class BedjPage(QWidget):
     @Slot(bool)
     def _loaded(self, ok):
         if not self._closed and not ok:
-            self.notice.setText('BEDJ-Oberfläche konnte nicht geladen werden. LETZ_FETZ neu starten.')
+            self.notice.setText(tr('BEDJ-Oberfläche konnte nicht geladen werden. LETZ_FETZ neu starten.'))
             self.notice.show()
         elif ok and not self._closed:
-            self._mpv_status(self.native.availability() if self.native else 'libmpv nicht verfügbar.')
+            self._mpv_status(self.native.availability() if self.native else tr('libmpv nicht verfügbar.'))
 
     @Slot(str)
     def _mpv_status(self, error):
         if error:
-            self.notice.setText('Native Wiedergabe nicht verfügbar: '+error+'\nLIBMPV: passende libmpv-2.dll auswählen. Hinweise in der README.md.')
+            self.notice.setText(tr('Native Wiedergabe nicht verfügbar: ')+error+tr('\nLIBMPV: passende libmpv-2.dll auswählen. Hinweise in der README.md.'))
             self.notice.show()
             self.mpv_button.setEnabled(True)
         else:
             self.notice.hide()
             self.mpv_button.setEnabled(False)
-            self.mpv_button.setToolTip('libmpv ist geladen; GPU-Dekodierung wird automatisch gewählt.')
+            self.mpv_button.setToolTip(tr('libmpv ist geladen; GPU-Dekodierung wird automatisch gewählt.'))
 
     @Slot()
     def _select_mpv(self):
         if self.native is None or self.native.library: return
-        path,_=QFileDialog.getOpenFileName(self,'libmpv-Bibliothek auswählen','','libmpv (*.dll *.so *.so.2 *.dylib);;Alle Dateien (*)')
+        path,_=QFileDialog.getOpenFileName(self,tr('libmpv-Bibliothek auswählen'),'',tr('libmpv (*.dll *.so *.so.2 *.dylib);;Alle Dateien (*)'))
         if not path: return
         if self.native.initialize(path):
             try:
                 from LETZ_BEDJ.mpv_native import ROOT
                 (ROOT/'libmpv_path.txt').write_text(str(Path(path).resolve()),encoding='utf-8')
             except OSError:
-                self.notice.setText('libmpv geladen; Bibliothekspfad konnte nicht gespeichert werden.'); self.notice.show()
+                self.notice.setText(tr('libmpv geladen; Bibliothekspfad konnte nicht gespeichert werden.')); self.notice.show()
 
     def _dialog(self, kind, disconnected):
         if self._closed or not self._dialog_guard.acquire(blocking=False):
-            raise RuntimeError('Ein Auswahldialog ist bereits geöffnet oder das Tool wurde geschlossen.')
+            raise RuntimeError(tr('Ein Auswahldialog ist bereits geöffnet oder das Tool wurde geschlossen.'))
         try:
             future = Future()
             self.dialog_requested.emit(kind, future)
@@ -160,12 +204,12 @@ class BedjPage(QWidget):
             if self._closed or not self.isVisible():
                 future.set_result([] if kind == 'files' else '')
             elif kind == 'files':
-                paths, _ = QFileDialog.getOpenFileNames(self, 'MP3 / MP4 auswählen', '', 'Medien (*.mp3 *.mp4)')
+                paths, _ = QFileDialog.getOpenFileNames(self, tr('MP3 / MP4 auswählen'), '', tr('Medien (*.mp3 *.mp4)'))
                 future.set_result(paths)
             elif kind in ('folder', 'ffmpeg'):
-                future.set_result(QFileDialog.getExistingDirectory(self, 'FFmpeg-bin-Ordner' if kind == 'ffmpeg' else 'Medienordner auswählen'))
+                future.set_result(QFileDialog.getExistingDirectory(self, 'FFmpeg-bin-Ordner' if kind == 'ffmpeg' else tr('Medienordner auswählen')))
             else:
-                raise ValueError('Unbekannter Auswahldialog.')
+                raise ValueError(tr('Unbekannter Auswahldialog.'))
         except Exception as exc:
             future.set_exception(exc)
 
@@ -175,7 +219,7 @@ class BedjPage(QWidget):
             self.view.page().runJavaScript("if (typeof scheduleNativeGeometry==='function') {nativeGeometryLast='';scheduleNativeGeometry();}")
 
     def can_close(self):
-        return not self._dialog_guard.locked()
+        return not self._dialog_guard.locked() and not self._drop_busy
 
     def shutdown(self):
         self._closed = True

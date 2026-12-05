@@ -5,6 +5,7 @@ Die GUI bleibt dabei jederzeit bedienbar (keine Arbeit im Haupt-Thread).
 from __future__ import annotations
 
 import threading
+from time import monotonic
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from PySide6.QtCore import QThread, Signal
@@ -46,6 +47,7 @@ class ThumbLoader(QThread):
         """
         total = len(self.paths)
         done = 0
+        next_progress = 0.0
         active_workers = max(1, self.workers)
         executor = ThreadPoolExecutor(max_workers=active_workers)
         pending = {}
@@ -86,7 +88,10 @@ class ThumbLoader(QThread):
                     except Exception as exc:  # noqa: BLE001
                         self.failed.emit(self.generation, index, f"{type(exc).__name__}: {exc}")
                     done += 1
-                    self.progress.emit(self.generation, done, total)
+                    now = monotonic()
+                    if done == total or now >= next_progress:
+                        self.progress.emit(self.generation, done, total)
+                        next_progress = now + 0.05
                     submit_next()
                 if stopped:
                     break

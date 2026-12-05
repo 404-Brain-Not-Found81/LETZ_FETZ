@@ -90,20 +90,20 @@ def _build_table(records, name: str) -> TableData:
 
     width = len(first)
 
-    def shape(row: list[str]) -> list[str]:
-        # Vorhandene Zeilen direkt angleichen: keine zweite Kopie aller Zellen.
-        if len(row) < width:
-            row.extend([""] * (width - len(row)))
-        elif len(row) > width:
-            del row[width:]
-        return row
-
-    head_rows = [shape(row) for row in header_rows]
-    headers = [" / ".join(row[column] for row in head_rows).strip() or f"Spalte {column + 1}"
+    headers = [" / ".join(row[column] for row in header_rows).strip() or f"Spalte {column + 1}"
                for column in range(width)]
-    repeated_header = "||".join(head_rows[-1])
-    data = [shape(row) for row in chain(() if first_data is None else (first_data,), iterator)
-            if "||".join(row) != repeated_header]
+    repeated_header = "||".join(header_rows[-1])
+    data = []
+    for row in chain(() if first_data is None else (first_data,), iterator):
+        # Preserve matching for cells that themselves contain the separator.
+        if repeated_header.startswith(row[0]) and "||".join(row) == repeated_header:
+            continue
+        missing = width - len(row)
+        if missing > 0:
+            row.extend([""] * missing)
+        elif missing < 0:
+            del row[width:]
+        data.append(row)
     return TableData(headers, data, name)
 
 

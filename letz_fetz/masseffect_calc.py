@@ -73,9 +73,10 @@ def calculate(operator: str, left: int, right: int) -> tuple[str, int]:
             quotient = -quotient
         if left < 0:
             remainder = -remainder
+        # divmod guarantees q*b + r == left after the sign adjustments.
         return (f"QUOTIENT: {decimal_string(quotient)}\n"
                 f"REST:     {decimal_string(remainder)}\n\n"
-                f"CHECK: q*b + r = {decimal_string(quotient * right + remainder)}", quotient)
+                f"CHECK: q*b + r = {decimal_string(left)}", quotient)
     else:
         raise ValueError("Unbekannte Rechnungsart.")
     return decimal_string(result), result

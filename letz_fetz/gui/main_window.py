@@ -6,8 +6,8 @@ import sys
 
 from PySide6.QtCore import QPoint, QProcess, QProcessEnvironment, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPixmap
-from PySide6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QListView, QListWidget, QListWidgetItem,
-                               QStackedWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QListView, QListWidget, QListWidgetItem,
+                               QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import config as C
 from .. import display
@@ -48,14 +48,17 @@ class HeroTitle(QWidget):
         paint_engraved_text(p, QRectF(0, 6, w, 96), "LETZ_FETZ", font(78, QFont.Weight.Black, 8.0),
                             Col.ORANGE, glow=Col.ORANGE)
         y = 118
-        subtitle = "BILDWERKSTATT  ·  TERMINE  ·  CALCULATOR  ·  TABLEVIEWER"
-        sub_font = font(17, QFont.Weight.Bold, 5.0)
+        subtitle = "BILDWERKSTATT  ·  TERMINE  ·  CALCULATOR  ·  TABLEVIEWER  ·  SHORTPROMPTS  ·  BOOKMARK  ·  MP4  ·  BEDJ BETA_V0.7.1"
+        sub_font = font(15, QFont.Weight.Bold, 2.0)
+        while QFontMetricsF(sub_font).horizontalAdvance(subtitle) > w - 80 and sub_font.pixelSize() > 10:
+            sub_font.setPixelSize(sub_font.pixelSize() - 1)
         gap = QFontMetricsF(sub_font).horizontalAdvance(subtitle) / 2 + 18   # Linien neben dem Text
-        p.fillRect(QRectF(w / 2 - gap - 150, y, 150, 2), alpha(Col.ORANGE, 200))
-        p.fillRect(QRectF(w / 2 + gap, y, 150, 2), alpha(Col.ORANGE, 200))
+        line = max(0, min(150, w / 2 - gap - 12))
+        p.fillRect(QRectF(w / 2 - gap - line, y, line, 2), alpha(Col.ORANGE, 200))
+        p.fillRect(QRectF(w / 2 + gap, y, line, 2), alpha(Col.ORANGE, 200))
         paint_engraved_text(p, QRectF(0, y - 14, w, 30), subtitle, sub_font, Col.STEEL)
-        paint_engraved_text(p, QRectF(0, 136, w, 26), "BILDER  ·  TERMINPLANER  ·  RECHNER  ·  TABELLENVIEWER",
-                            font(12, QFont.Weight.DemiBold, 3.0), Col.TEXT_DIM)
+        paint_engraved_text(p, QRectF(0, 136, w, 26), "BILDER  ·  TERMINPLANER  ·  RECHNER  ·  TABELLEN  ·  KURZPROMPTS  ·  LESEZEICHEN  ·  AUDIO  ·  DJ",
+                            font(11, QFont.Weight.DemiBold, 1.8), Col.TEXT_DIM)
         p.end()
 
 
@@ -64,11 +67,22 @@ class StartPage(QWidget):
 
     def __init__(self, threads: int, workers: int, parent=None):
         super().__init__(parent)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(30, 20, 30, 18)
-        lay.addStretch(2)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setStyleSheet("QScrollArea { background: transparent; border: 0; }")
+        content = QWidget()
+        content.setStyleSheet("background: transparent;")
+        scroll.setWidget(content)
+        outer.addWidget(scroll)
+        lay = QVBoxLayout(content)
+        lay.setContentsMargins(30, 8, 30, 8)
+        lay.setSpacing(0)
+        lay.addStretch(1)
         lay.addWidget(HeroTitle())
-        lay.addSpacing(34)
+        lay.addSpacing(8)
         tiles = [
             (C.MODE_COMPRESS, "BILDKOMPRIMIERUNG", "compress", "Bilder um 20 %, 50 % oder 80 % verkleinern"),
             (C.MODE_CONVERT, "BILDKONVERTER", "convert", "Bilder nach PNG, WEBP, JPEG, JPG oder ICO umwandeln"),
@@ -76,27 +90,31 @@ class StartPage(QWidget):
             (C.MODE_TERMIN, "TERMIN-TOOL", "calendar", "Termine anlegen, bearbeiten, löschen und speichern"),
             (C.MODE_MASSEFFECT_CALC, "CALCULATOR", "calculator", "Ganzzahlrechnung mit beliebig langen Zahlen und Schritten"),
             (C.MODE_MASSEFFECT_TABLE, "TABLEVIEWER", "table", "CSV-/TXT-Tabellen anzeigen, durchsuchen und navigieren"),
+            (C.MODE_SHORTPROMPTS, "LF_SHORTPROMPTS", "shortprompts", "Kurzprompts suchen, verwalten, kopieren und kombinieren"),
+            (C.MODE_BOOKMARK, "LETZ_BOOKMARK", "bookmark", "Browser-Lesezeichen importieren, organisieren und exportieren"),
+            (C.MODE_MP4, "LETZ MP4 CONVERTER", "mp4", "MP4 nach MP3 konvertieren und MP3 exakt schneiden"),
+            (C.MODE_BEDJ, "LETZ BEDJ", "bedj", "Zwei Decks, Playlist, Crossfade und Video · " + C.BEDJ_BADGE),
         ]
         self.tiles = []
-        for group in (tiles[:4], tiles[4:]):
+        for row_number, group in enumerate((tiles[:4], tiles[4:7], tiles[7:])):
             row = QHBoxLayout()
             row.setSpacing(16)
             row.addStretch(1)
             for mode, caption, icon, hint in group:
-                tile = MenuTile(caption, icon, hint)
+                tile = MenuTile(caption, icon, hint, badge=C.BEDJ_BADGE if mode == C.MODE_BEDJ else "")
                 tile.clicked.connect(lambda _=False, m=mode: self.chosen.emit(m))
                 row.addWidget(tile)
                 self.tiles.append(tile)
             row.addStretch(1)
             lay.addLayout(row)
-            if len(group) == 4:
-                lay.addSpacing(14)
-        lay.addSpacing(20)
+            if row_number < 2:
+                lay.addSpacing(6)
+        lay.addSpacing(5)
         hint = _label("MENÜPUNKT WÄHLEN", 12, Col.TEXT_DIM, True)
         hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(hint)
         lay.addStretch(3)
-        foot = _label(f"{threads} THREADS ERKANNT  ·  {workers} WORKER AKTIV  ·  V{C.VERSION}", 11, Col.TEXT_DIM, True)
+        foot = _label(f"{threads} THREADS ERKANNT  ·  {workers} WORKER-BUDGET  ·  V{C.VERSION}", 11, Col.TEXT_DIM, True)
         foot.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(foot)
 
@@ -559,6 +577,32 @@ class MainWindow(MetalWindow):
             return MasseffectTablePage(self)
         return self._page("table", create)
 
+    @property
+    def shortprompts_page(self):
+        def create():
+            from .shortprompts_page import ShortpromptsPage
+            return ShortpromptsPage(self)
+        return self._page("shortprompts", create)
+
+    @property
+    def bookmark_page(self):
+        def create():
+            from .bookmark_page import BookmarkPage
+            return BookmarkPage(self)
+        return self._page("bookmark", create)
+
+    @property
+    def mp4_page(self):
+        def create():
+            from .mp4_page import MP4Page
+            return MP4Page(self)
+        return self._page("mp4", create)
+
+    @property
+    def bedj_page(self):
+        from .bedj_page import BedjPage
+        return self._page("bedj", lambda: BedjPage(self))
+
     # --- Auflösung -----------------------------------------------------------------------
     def _resolution_tooltip(self) -> None:
         self.title_bar.btn_res.setToolTip(f"Auflösung der Ansicht wählen – gespeichert: "
@@ -598,7 +642,7 @@ class MainWindow(MetalWindow):
             return
         ask = MessageDialog(self, "AUFLÖSUNG GESPEICHERT",
                             f"Neue Auflösung: {name}.\nSie gilt nach einem Neustart für alle Fenster. "
-                            f"Jetzt neu starten? Nicht gespeicherte Termine gehen dabei verloren.",
+                            f"Jetzt neu starten? Nicht gespeicherte Termine und nicht exportierte Bookmarks gehen dabei verloren.",
                             [("SPÄTER", "back", False), ("JETZT NEU STARTEN", "ok", True)])
         ask.exec()
         if ask.choice == 1:
@@ -659,10 +703,32 @@ class MainWindow(MetalWindow):
         if mode == C.MODE_MASSEFFECT_TABLE:
             self._show(self.table_page, f"{C.APP_NAME} · TABLEVIEWER")
             return
+        if mode == C.MODE_SHORTPROMPTS:
+            self._show(self.shortprompts_page, f"{C.APP_NAME} · LF_SHORTPROMPTS")
+            return
+        if mode == C.MODE_BOOKMARK:
+            self._show(self.bookmark_page, f"{C.APP_NAME} · LETZ_BOOKMARK")
+            return
+        if mode == C.MODE_MP4:
+            self._show(self.mp4_page, f"{C.APP_NAME} · LETZ MP4 CONVERTER")
+            return
+        if mode == C.MODE_BEDJ:
+            self._show(self.bedj_page, f"{C.APP_NAME} · LETZ BEDJ · {C.BEDJ_BADGE}")
+            return
         self.work_page.set_mode(mode)
         self._show(self.work_page, f"{C.APP_NAME} · {MODE_TITLES[mode]}")
 
     def closeEvent(self, e):
+        bedj = self._pages.get("bedj")
+        if bedj is not None and not bedj.can_close():
+            e.ignore()
+            return
+        mp4 = self._pages.get("mp4")
+        if mp4 is not None and not mp4.can_close():
+            MessageDialog(self, "AUDIOBEARBEITUNG LÄUFT",
+                          "Bitte laufende MP4-/MP3-Aufträge und Dateiauswahl abschließen oder die Audiovorschau stoppen.").exec()
+            e.ignore()
+            return
         work = self._pages.get("work")
         if work is not None and work.busy():
             dlg = MessageDialog(self, "BEARBEITUNG LÄUFT",
@@ -678,4 +744,10 @@ class MainWindow(MetalWindow):
             work.shutdown()
         if "table" in self._pages:
             self.table_page.shutdown()
+        if "bookmark" in self._pages:
+            self.bookmark_page.shutdown()
+        if mp4 is not None:
+            mp4.shutdown()
+        if bedj is not None:
+            bedj.shutdown()
         e.accept()

@@ -349,4 +349,10 @@ Diese Regeln gelten strikt für alle künftigen Aufgaben, in denen eine GUI erst
 
 20.6 Alle Fenster der GUI haben korrekt funktionierende Buttons für Schließen, Minimieren und Vollbild.
 
-20.7 Beim Start der GUI erscheinen sieben Buttons mit 100 × 100 px Symbolfläche und passender Beschriftung, zentriert in zwei Reihen (vier oben, drei unten), für die Auswahl der sieben Menüpunkte.
+20.7 Beim Start der GUI erscheinen neun Buttons mit 100 × 100 px Symbolfläche und passender Beschriftung, zentriert in drei Reihen (3 × 3), für die Auswahl der neun Menüpunkte. Bei geringer Fensterhöhe bleibt die Startübersicht scrollbar.
+
+## Ergänzung 1.11.0
+
+- LETZ BEDJ ist an allen sichtbaren Werkzeug- und Player-Kennzeichnungen mit `BETA_V0.7.1` zu markieren.
+- Rechenworker-Budget für parallelisierbare Werkzeuge: prozessverfügbare logische Threads minus eins (mindestens 1). Keine künstliche Drosselung, keine erzwungene Überbuchung oder unnötige Parallelisierung serieller Operationen; technische Grenzen ausdrücklich dokumentieren.
+- Berechnungen ohne Ergebnis-Cache, Suchindex oder Datenbank; keine Testdateien im Projekt-Download.

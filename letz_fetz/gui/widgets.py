@@ -237,9 +237,11 @@ class MenuTile(QAbstractButton, _Animated):
 
     SQUARE = 100
 
-    def __init__(self, caption: str, icon: str, hint: str, parent: QWidget | None = None):
+    def __init__(self, caption: str, icon: str, hint: str, parent: QWidget | None = None, *, badge: str = ""):
         super().__init__(parent)
         self.setText(caption)
+        self._badge = badge
+        self.setAccessibleName(caption + (" " + badge if badge else ""))
         self._icon = icon
         self.setToolTip(hint)
         self._font = font(14, QFont.Weight.Bold, 1.6)
@@ -305,6 +307,12 @@ class MenuTile(QAbstractButton, _Animated):
         cap = QRectF(0, self.SQUARE + 8, self.width(), self.height() - self.SQUARE - 8)
         paint_engraved_text(p, cap, self.text(), self._font, mix(Col.TEXT, Col.ORANGE_HOT, h),
                             Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap)
+        if self._badge:
+            badge = QRectF(sq.left()-10, sq.bottom()-22, sq.width()+20, 20)
+            p.fillRect(badge, QColor("#3d2517"))
+            p.setPen(QPen(Col.ORANGE, 1))
+            p.drawRect(badge)
+            paint_engraved_text(p, badge, self._badge, font(11, QFont.Weight.Bold, 0), Col.ORANGE_HOT)
         if self._kbd_focus():
             p.setPen(QPen(alpha(Col.ORANGE_HOT, 160), 1, Qt.PenStyle.DotLine))
             p.drawRect(sq.adjusted(-4, -4, 4, 4))

@@ -5,7 +5,7 @@ import csv
 from collections import Counter
 from dataclasses import dataclass
 import io
-from itertools import chain
+from itertools import chain, islice
 from pathlib import Path
 import re
 
@@ -36,7 +36,7 @@ def _split_line(line: str, delimiter: str) -> list[str]:
 
 
 def detect_delimiter(text: str) -> tuple[str, str]:
-    sample = [line for line in text.splitlines() if line.strip()][:50]
+    sample = list(islice((m.group() for m in re.finditer(r"[^\r\n\v\f\x1c-\x1e\x85\u2028\u2029]+", text) if m.group().strip()), 50))
     best_name, best_delimiter = _CANDIDATES[0]
     best_score = float("-inf")
     for name, delimiter in _CANDIDATES:
@@ -59,8 +59,9 @@ def _records(handle, delimiter: str):
     if delimiter in (",", ";"):
         records = csv.reader(handle, delimiter=delimiter)
         for row in records:
-            if any(cell.strip() for cell in row):
-                yield [cell.strip() for cell in row]
+            cells = [cell.strip() for cell in row]
+            if any(cells):
+                yield cells
     else:
         for line in handle:
             if line.strip():

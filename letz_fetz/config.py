@@ -5,7 +5,8 @@ import os
 
 APP_NAME = "LETZ_FETZ"
 APP_TITLE = "LETZ_FETZ · Bildwerkstatt"
-VERSION = "1.7.3"
+VERSION = "1.12.1"
+BEDJ_BADGE = "BETA_V0.7.1"
 OUTPUT_DIR_NAME = "LETZ_FETZ_DONE"
 
 # --- Betriebsarten -----------------------------------------------------------
@@ -15,6 +16,10 @@ MODE_BOTH = "both"
 MODE_TERMIN = "termin"
 MODE_MASSEFFECT_CALC = "masseffect_calc"
 MODE_MASSEFFECT_TABLE = "masseffect_table"
+MODE_SHORTPROMPTS = "shortprompts"
+MODE_BOOKMARK = "bookmark"
+MODE_MP4 = "mp4"
+MODE_BEDJ = "bedj"
 
 COMPRESSION_LEVELS = (20, 50, 80)            # Ziel-Reduktion der Dateigröße in %
 TARGET_FORMATS = ("png", "webp", "jpeg", "jpg", "ico")

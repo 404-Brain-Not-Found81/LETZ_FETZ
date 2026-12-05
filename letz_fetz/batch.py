@@ -24,10 +24,10 @@ def build_jobs(paths: list[str], folder: str, mode: str, level: int | None,
     out_dir = output_dir(folder)
     os.makedirs(out_dir, exist_ok=True)
     dsts = plan_outputs(paths, out_dir, mode, target)
-    active = max(1, min(workers, len(paths)))
+    active = max(1, min(workers, len(paths), 61 if os.name == "nt" else workers))
     base, remainder = divmod(max(1, workers), active)
     jobs = [dict(src=s, dst=d, mode=mode, level=level, target=target,
-                 threads=base + (i < remainder))
+                 threads=base + (i < remainder and len(paths) <= active))
             for i, (s, d) in enumerate(zip(paths, dsts))]
     return out_dir, jobs
 
@@ -49,7 +49,7 @@ def run_batch(jobs: list[dict], workers: int, on_result: Callable[[dict], None],
         return True
     stop = stop or threading.Event()
     ctx = mp.get_context("spawn")          # sicher mit Qt und auf allen Systemen gleich
-    active_workers = max(1, min(workers, len(jobs)))
+    active_workers = max(1, min(workers, len(jobs), 61 if os.name == "nt" else workers))
     pool = ProcessPoolExecutor(max_workers=active_workers,
                                mp_context=ctx, initializer=init_worker)
     pending: dict = {}
@@ -95,12 +95,13 @@ def run_batch(jobs: list[dict], workers: int, on_result: Callable[[dict], None],
         aborted = aborted or (stop.is_set() and completed < len(jobs))
     finally:
         if aborted:
-            pool.shutdown(wait=False, cancel_futures=True)
-            for proc in list(getattr(pool, "_processes", {}).values()):
+            processes = list((getattr(pool, "_processes", None) or {}).values())
+            for proc in processes:
                 try:
                     proc.terminate()
                 except Exception:  # noqa: BLE001
                     pass
+            pool.shutdown(wait=True, cancel_futures=True)
             _remove_partials(jobs)
         else:
             pool.shutdown(wait=True)

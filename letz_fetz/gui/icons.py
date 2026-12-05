@@ -20,6 +20,10 @@ ICONS: dict[str, str] = {
     "calculator": f'<g {_S}><rect x="4" y="2" width="16" height="20"/><rect x="7" y="5" width="10" height="4"/>'
                   '<path d="M8 13h3M9.5 11.5v3M14 13h3M8 18h3M14 17l3 2M17 17l-3 2"/></g>',
     "table": f'<g {_S}><rect x="2" y="3" width="20" height="18"/><path d="M2 9h20M2 15h20M9 9v12M16 9v12"/></g>',
+    "mp4": f'<g {_S}><path d="M2 4h12v16H2zM6 8l5 4-5 4zM16 8v9l5-2V6l-5 2"/><circle cx="14" cy="18" r="2"/><circle cx="19" cy="16" r="2"/></g>',
+    "bedj": f'<g {_S}><path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13h4v8H3zM17 13h4v8h-4zM10 15l4 4M14 15l-4 4"/></g>',
+    "bookmark": f'<g {_S}><path d="M5 3h14v18l-7-5-7 5zM9 7h6"/></g>',
+    "shortprompts": f'<g {_S}><path d="m4 6 6 6-6 6M13 18h7"/></g>',
     "copy": f'<g {_S}><path d="M8 6h12v15H8zM5 17H3V3h13v3"/></g>',
     "add": f'<g {_S}><path d="M12 3v18M3 12h18"/></g>',
     # Aktionen

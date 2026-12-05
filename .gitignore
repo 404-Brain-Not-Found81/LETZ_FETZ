@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtuelle Python-Umgebungen
+.venv/
+venv/
+env/
+
+# Lokale Konfiguration
+LETZ_BEDJ/settings.json
+
+# Externe Multimedia-Bibliotheken
+LETZ_BEDJ/libmpv/
+LETZ_MP4_CONVERTER/tools/ffmpeg/
+
+# Ausgabeordner
+LETZ_FETZ_DONE/
+LETZ_MP3_KONVERTIERT/
+TRIMMED/
+
+# Temporäre Dateien
+*.tmp
+*.log
+
+# Betriebssystem
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Entwicklungsumgebungen
+.vscode/
+.idea/

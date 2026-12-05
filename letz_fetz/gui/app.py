@@ -23,6 +23,8 @@ def run() -> int:
             pass
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     display.apply_environment(display.load_resolution())   # muss vor der QApplication stehen
+    # Qt WebEngine can then be loaded lazily when BOOKMARK is first opened.
+    QGuiApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName(C.APP_NAME)
     app.setApplicationVersion(C.VERSION)

@@ -10,7 +10,6 @@ import sys
 
 
 _DECIMAL = re.compile(r"[+-]?[0-9]+\Z")
-_BASE = 1_000_000_000
 
 
 def parse_decimal(value: str) -> int:
@@ -26,11 +25,15 @@ def parse_decimal(value: str) -> int:
 
     sign = -1 if normalized[0] == "-" else 1
     digits = normalized.lstrip("+-")
-    first = len(digits) % 9 or 9
-    number = int(digits[:first])
-    for offset in range(first, len(digits), 9):
-        number = number * _BASE + int(digits[offset:offset + 9])
-    return sign * number
+    # Divide-and-conquer avoids multiplying an ever-growing integer once per
+    # nine digits. Built-in conversions remain below the interpreter limit.
+    leaf = min(limit, 1000)
+    def combine(part: str) -> int:
+        if len(part) <= leaf:
+            return int(part)
+        mid = len(part) // 2
+        return combine(part[:mid]) * 10 ** (len(part) - mid) + combine(part[mid:])
+    return sign * combine(digits)
 
 
 def decimal_string(value: int) -> str:
@@ -40,12 +43,17 @@ def decimal_string(value: int) -> str:
     if not value:
         return "0"
     sign = "-" if value < 0 else ""
-    unsigned = abs(value)
-    parts = []
-    while unsigned:
-        unsigned, chunk = divmod(unsigned, _BASE)
-        parts.append(chunk)
-    return sign + str(parts[-1]) + "".join(f"{n:09d}" for n in reversed(parts[:-1]))
+    leaf = min(limit, 1000)
+    def convert(number: int) -> str:
+        digits_upper = number.bit_length() * 30103 // 100000 + 1
+        if digits_upper <= leaf:
+            return str(number)
+        mid = digits_upper // 2
+        upper, lower = divmod(number, 10 ** mid)
+        if not upper:
+            return convert(lower)
+        return convert(upper) + convert(lower).zfill(mid)
+    return sign + convert(abs(value))
 
 
 def calculate(operator: str, left: int, right: int) -> tuple[str, int]:
@@ -60,10 +68,11 @@ def calculate(operator: str, left: int, right: int) -> tuple[str, int]:
         if not right:
             raise ValueError("Division durch 0 ist nicht erlaubt.")
         # Wie JavaScript BigInt: Quotient in Richtung Null, Rest mit Dividendenvorzeichen.
-        quotient = abs(left) // abs(right)
+        quotient, remainder = divmod(abs(left), abs(right))
         if (left < 0) != (right < 0):
             quotient = -quotient
-        remainder = left - quotient * right
+        if left < 0:
+            remainder = -remainder
         return (f"QUOTIENT: {decimal_string(quotient)}\n"
                 f"REST:     {decimal_string(remainder)}\n\n"
                 f"CHECK: q*b + r = {decimal_string(quotient * right + remainder)}", quotient)
